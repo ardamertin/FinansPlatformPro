@@ -1,0 +1,51 @@
+# Proje Anayasası — FinansCore (çalışma adı)
+
+Bu belge, bu depoda çalışan Gemini ajanları ve geliştiriciler için bağlayıcıdır.
+`CLAUDE.md` ile birebir aynı kuralları içerir; birinde yapılan değişiklik diğerine de yansıtılmalıdır.
+
+## 1. Ürün
+- Gerçek bir FinTech SaaS ürünü: yıl sonu bitirme projesi + `.com.tr` alan adında canlı yayın hedefi.
+- Kurumsal mimari: katmanlı yapı, test edilebilir servisler, ortam değişkeniyle yapılandırma.
+
+## 2. Marka adı — TEK KAYNAK KURALI
+- Marka adı **yalnızca** `backend/core/config.py` içindeki `APP_NAME` değişkeninden okunur
+  (varsayılan `"FinansCore"`, `APP_NAME` ortam değişkeniyle ezilebilir).
+- Kodda, testlerde, arayüzde veya API metinlerinde marka adı **asla** sabit yazılmaz.
+- Ön yüz marka adını `GET /api/v1/config` uç noktasından alır.
+
+## 3. Dil kuralı — %100 Türkçe
+- Kullanıcıya görünen her metin kusursuz Türkçedir (ç, ğ, ı, İ, ö, ş, ü).
+- JSON anahtarları İngilizce `snake_case` makine sözleşmesidir
+  (Lightweight Charts: `time`, `open`, `high`, `low`, `close`, `volume`).
+- Kararlar: `AL` / `SAT` / `TUT`. Risk profilleri: `dusuk` / `orta` / `yuksek`.
+- 422 doğrulama hataları Türkçeleştirilir.
+
+## 4. Mimari
+- `backend/core/config.py` — merkezî ayarlar
+- `backend/core/security.py` — PIN özeti (PBKDF2-SHA256) + HMAC imzalı oturum belirteci
+- `backend/main.py` — FastAPI, CORS, Türkçe hata işleyicileri
+- `backend/services/market_data.py` — yfinance + TTL önbellek + EMA9/EMA21/Bollinger
+- `backend/services/ai_engine.py` — tahmin, Monte Carlo/VaR, Isolation Forest, XAI, Markowitz
+- `backend/services/sentiment_engine.py` — haber/KAP duygu analizi (yfinance + RSS yedeği, TR/EN sözlük); XAI'de "Haber Duygusu" etkeni
+- `backend/services/portfolio_db.py` — SQLAlchemy (SQLite/PostgreSQL havuzlu), isteğe bağlı PIN, FX swap, alım-satım, lig, kopyalama
+- `backend/tests/` — ağ erişimi olmadan pytest
+- `frontend/` — Next.js (App Router, TS) + Tailwind v4 + lightweight-charts; marka yalnızca `useApp().appName`, yedek değer `lib/api.ts` → `FALLBACK_APP_NAME`
+- Dış çağrılar yalnızca `market_data._download` (piyasa) ve `sentiment_engine._fetch_news` (haber) üzerinden; para hesapları `Decimal` ile.
+- PIN tanımlı hesaplarda işlem uç noktaları `Authorization: Bearer <token>` ister; PIN'siz eski hesaplar serbesttir.
+- Yeni sütunlar `portfolio_db._ADDED_COLUMNS` ile eski veritabanlarına otomatik eklenir.
+- Canlı yayın: `render.yaml` / `Dockerfile` + `railway.json`, `frontend/vercel.json`; adımlar `CANLI_YAYIN_REHBERI.md`.
+
+## 5. Komutlar
+```bash
+.venv/Scripts/python -m pip install -r backend/requirements.txt
+.venv/Scripts/python -m pytest backend/tests -q
+.venv/Scripts/python -m uvicorn backend.main:app --port 8000
+npm --prefix frontend install
+npm --prefix frontend run build
+npm --prefix frontend run dev        # http://localhost:3000
+```
+
+## 6. Kalite kuralları
+- Her servis fonksiyonu test edilir; testler ağa çıkmaz.
+- AI yanıtlarında yatırım tavsiyesi olmadığına dair `disclaimer` bulunur.
+- Gizli bilgiler depoya eklenmez.
