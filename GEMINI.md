@@ -22,21 +22,22 @@ Bu belge, bu depoda çalışan Gemini ajanları ve geliştiriciler için bağlay
 
 ## 4. Mimari
 - `backend/core/config.py` — merkezî ayarlar
-- `backend/core/security.py` — PIN özeti (PBKDF2-SHA256) + HMAC imzalı oturum belirteci
+- `backend/core/security.py` — şifre özeti (PBKDF2-SHA256), şifre politikası, oturum belirteci, reCAPTCHA
 - `backend/core/rate_limit.py` — IP bazlı hız sınırlayıcı + güvenlik başlıkları
 - `backend/main.py` — FastAPI, CORS, Türkçe hata işleyicileri
 - `backend/services/market_data.py` — yfinance + TTL önbellek + EMA9/EMA21/Bollinger
 - `backend/services/ai_engine.py` — tahmin, Monte Carlo/VaR, Isolation Forest, XAI, Markowitz
 - `backend/services/sentiment_engine.py` — haber/KAP duygu analizi (yfinance + RSS yedeği, TR/EN sözlük); XAI'de "Haber Duygusu" etkeni
-- `backend/services/portfolio_db.py` — SQLAlchemy (SQLite/PostgreSQL havuzlu), isteğe bağlı PIN, FX swap, alım-satım, lig, kopyalama
+- `backend/services/portfolio_db.py` — SQLAlchemy (SQLite/PostgreSQL havuzlu), güçlü şifre, FX swap, alım-satım, lig, kopyalama
 - `backend/tests/` — ağ erişimi olmadan pytest
 - `frontend/` — Next.js (App Router, TS) + Tailwind v4 + lightweight-charts; marka yalnızca `useApp().appName`, yedek değer `lib/api.ts` → `FALLBACK_APP_NAME`
-- Dış çağrılar yalnızca `market_data._download` (piyasa) ve `sentiment_engine._fetch_news` (haber) üzerinden; para hesapları `Decimal` ile.
-- Yeni hesapta 4–6 haneli PIN **zorunludur**. Alım-satım, FX swap ve kopyalama PIN'li hesap + `Authorization: Bearer <token>` ister; PIN'siz eski hesaplar önce PIN belirler (403).
+- Dış çağrılar yalnızca `market_data._download` (piyasa) ve `sentiment_engine._fetch_news` (haber), `security._recaptcha_request` (reCAPTCHA) üzerinden; para hesapları `Decimal` ile.
+- **Tam üyelik duvarı:** `POST /api/v1/auth/login`, `POST /api/v1/users`, `GET /api/v1/health` ve `GET /api/v1/config` (yalnızca marka/herkese açık ayarlar) dışındaki tüm `/api/v1/*` uç noktaları `Authorization: Bearer <token>` ister (`AuthGateMiddleware`, yoksa 401). Ön yüz oturum yokken yalnızca giriş/kayıt ekranını (`AuthGate`) gösterir.
+- **Güçlü şifre:** 4–6 haneli PIN kaldırıldı. Şifre ≥ 8 karakter, en az 1 büyük harf, 1 küçük harf, 1 rakam; yaygın şifreler ve kullanıcı adını içeren şifreler reddedilir (`security.password_problem`, ön yüzde aynası). PBKDF2-SHA256, 600.000 tur. Özet geriye dönük uyumluluk için `users.pin_hash` sütununda, tür `users.credential_kind` (`password`) sütununda tutulur; eski PIN'li hesaplar PIN'le giriş yapıp şifre belirlemeden işlem yapamaz (403). Alım-satım, FX swap ve kopyalama oturum sahibine özeldir; işlem geçmişi yalnızca sahibine açıktır.
 - IP bazlı hız sınırı `core/rate_limit.py` (kayıt 3, giriş 10, işlem 30, AI 40 istek/dk → 429 Türkçe uyarı); CORS yalnızca `ALLOWED_ORIGINS` (tanımsızsa localhost:3000); tüm yanıtlarda güvenlik başlıkları.
 - Para hareketleri (bakiye düşme, alım-satım, FX swap, kopyalama) yalnızca `PortfolioService._write_tx()` içinde yapılır: PostgreSQL'de `SELECT ... FOR UPDATE`, SQLite'ta süreç içi yazma kilidi; bakiye kontrolü kilidin içinde. Yeni kurulumlarda bakiye/lot için `CHECK >= 0` kısıtı vardır.
-- Girdi kalkanı: istek gövdesi en fazla 64 KB (413), kullanıcı adı `^[a-zA-Z0-9_-]{3,24}$`, görünen adda HTML/JS karakteri yok, zayıf PIN (`security.is_weak_pin`) reddedilir, kayıtta bal küpü (`website`) + tek kullanımlık doğrulama sorusu (`GET /api/v1/auth/challenge`).
-- `security_logs` tablosu: hatalı PIN, kilitleme, hız sınırı aşımı, bot girişimi ve yüksek tutarlı işlem; IP yalnızca HMAC özetiyle saklanır. `ENV=production` → `/docs`, `/redoc`, `/openapi.json` kapalı, health yalnızca `{"status": "ok"}`.
+- Girdi kalkanı: istek gövdesi en fazla 64 KB (413), kullanıcı adı `^[a-zA-Z0-9_-]{3,24}$`, görünen adda HTML/JS karakteri yok, kayıtta bal küpü (`website`). **Google reCAPTCHA v2:** `RECAPTCHA_SECRET_KEY` tanımlıysa kayıt ve girişte `recaptcha_token` Google üzerinden doğrulanır (başarısızsa 400 + `security_logs`); boşsa doğrulama kapalıdır. Ön yüz widget'ı `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` ile açılır. reCAPTCHA dış çağrısı yalnızca `security._recaptcha_request` üzerindendir (testlerde sahtelenir).
+- `security_logs` tablosu: hatalı şifre, kilitleme, hız sınırı aşımı, bot/reCAPTCHA girişimi ve yüksek tutarlı işlem; IP yalnızca HMAC özetiyle saklanır. `ENV=production` → `/docs`, `/redoc`, `/openapi.json` kapalı, health yalnızca `{"status": "ok"}`.
 - Yeni sütunlar `portfolio_db._ADDED_COLUMNS` ile eski veritabanlarına otomatik eklenir.
 - Canlı yayın: `render.yaml` / `Dockerfile` + `railway.json`, `frontend/vercel.json`; adımlar `CANLI_YAYIN_REHBERI.md`.
 
