@@ -29,6 +29,7 @@ Aynı kurallar `GEMINI.md` içinde de yer alır; iki dosya birbiriyle **tutarlı
 backend/
   core/config.py          # Merkezî ayarlar (APP_NAME, DATABASE_URL, SECRET_KEY, önbellek, başlangıç bakiyeleri)
   core/security.py        # PIN özeti (PBKDF2-SHA256) + HMAC imzalı oturum belirteci
+  core/rate_limit.py      # IP bazlı kayan pencere hız sınırlayıcı + güvenlik başlıkları (ASGI)
   main.py                 # FastAPI uygulaması, CORS, Türkçe hata işleyicileri, uç noktalar
   services/market_data.py # Piyasa verisi (yfinance) + TTL önbellek + göstergeler (EMA9/EMA21/Bollinger)
   services/ai_engine.py   # Tahmin, Monte Carlo/VaR, Isolation Forest, XAI (+ Haber Duygusu etkeni), Markowitz
@@ -45,7 +46,8 @@ frontend/                 # Next.js (App Router, TS) + Tailwind v4 + lightweight
   üzerinden alır (bağımlılık enjeksiyonu) — testlerde sahte sağlayıcı kullanılır.
 - Piyasa verisi dış çağrıları **yalnızca** `market_data._download`, haber çağrıları **yalnızca**
   `sentiment_engine._fetch_news` üzerinden yapılır; önbellek bu katmanlardadır, testlerde ikisi de sahtelenir.
-- PIN tanımlı hesaplarda işlem uç noktaları `Authorization: Bearer <token>` ister; PIN'siz eski hesaplar serbesttir.
+- Yeni hesapta 4–6 haneli PIN **zorunludur**. Alım-satım, FX swap ve kopyalama PIN'li hesap + `Authorization: Bearer <token>` ister; PIN'siz eski hesaplar önce PIN belirler (403).
+- IP bazlı hız sınırı `core/rate_limit.py` (kayıt 3, giriş 10, işlem 30, AI 40 istek/dk → 429 Türkçe uyarı); CORS yalnızca `ALLOWED_ORIGINS` (tanımsızsa localhost:3000); tüm yanıtlarda güvenlik başlıkları.
 - Şema değişikliğinde yeni sütun `portfolio_db._ADDED_COLUMNS` listesine eklenir (eski veritabanlarına otomatik eklenir).
 - Canlı yayın: `render.yaml` / `Dockerfile` + `railway.json` (arka uç), `frontend/vercel.json` (ön yüz),
   adımlar `CANLI_YAYIN_REHBERI.md` içindedir.

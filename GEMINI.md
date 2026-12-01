@@ -23,6 +23,7 @@ Bu belge, bu depoda çalışan Gemini ajanları ve geliştiriciler için bağlay
 ## 4. Mimari
 - `backend/core/config.py` — merkezî ayarlar
 - `backend/core/security.py` — PIN özeti (PBKDF2-SHA256) + HMAC imzalı oturum belirteci
+- `backend/core/rate_limit.py` — IP bazlı hız sınırlayıcı + güvenlik başlıkları
 - `backend/main.py` — FastAPI, CORS, Türkçe hata işleyicileri
 - `backend/services/market_data.py` — yfinance + TTL önbellek + EMA9/EMA21/Bollinger
 - `backend/services/ai_engine.py` — tahmin, Monte Carlo/VaR, Isolation Forest, XAI, Markowitz
@@ -31,7 +32,8 @@ Bu belge, bu depoda çalışan Gemini ajanları ve geliştiriciler için bağlay
 - `backend/tests/` — ağ erişimi olmadan pytest
 - `frontend/` — Next.js (App Router, TS) + Tailwind v4 + lightweight-charts; marka yalnızca `useApp().appName`, yedek değer `lib/api.ts` → `FALLBACK_APP_NAME`
 - Dış çağrılar yalnızca `market_data._download` (piyasa) ve `sentiment_engine._fetch_news` (haber) üzerinden; para hesapları `Decimal` ile.
-- PIN tanımlı hesaplarda işlem uç noktaları `Authorization: Bearer <token>` ister; PIN'siz eski hesaplar serbesttir.
+- Yeni hesapta 4–6 haneli PIN **zorunludur**. Alım-satım, FX swap ve kopyalama PIN'li hesap + `Authorization: Bearer <token>` ister; PIN'siz eski hesaplar önce PIN belirler (403).
+- IP bazlı hız sınırı `core/rate_limit.py` (kayıt 3, giriş 10, işlem 30, AI 40 istek/dk → 429 Türkçe uyarı); CORS yalnızca `ALLOWED_ORIGINS` (tanımsızsa localhost:3000); tüm yanıtlarda güvenlik başlıkları.
 - Yeni sütunlar `portfolio_db._ADDED_COLUMNS` ile eski veritabanlarına otomatik eklenir.
 - Canlı yayın: `render.yaml` / `Dockerfile` + `railway.json`, `frontend/vercel.json`; adımlar `CANLI_YAYIN_REHBERI.md`.
 
