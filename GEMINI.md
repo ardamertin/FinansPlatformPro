@@ -34,6 +34,9 @@ Bu belge, bu depoda çalışan Gemini ajanları ve geliştiriciler için bağlay
 - Dış çağrılar yalnızca `market_data._download` (piyasa) ve `sentiment_engine._fetch_news` (haber) üzerinden; para hesapları `Decimal` ile.
 - Yeni hesapta 4–6 haneli PIN **zorunludur**. Alım-satım, FX swap ve kopyalama PIN'li hesap + `Authorization: Bearer <token>` ister; PIN'siz eski hesaplar önce PIN belirler (403).
 - IP bazlı hız sınırı `core/rate_limit.py` (kayıt 3, giriş 10, işlem 30, AI 40 istek/dk → 429 Türkçe uyarı); CORS yalnızca `ALLOWED_ORIGINS` (tanımsızsa localhost:3000); tüm yanıtlarda güvenlik başlıkları.
+- Para hareketleri (bakiye düşme, alım-satım, FX swap, kopyalama) yalnızca `PortfolioService._write_tx()` içinde yapılır: PostgreSQL'de `SELECT ... FOR UPDATE`, SQLite'ta süreç içi yazma kilidi; bakiye kontrolü kilidin içinde. Yeni kurulumlarda bakiye/lot için `CHECK >= 0` kısıtı vardır.
+- Girdi kalkanı: istek gövdesi en fazla 64 KB (413), kullanıcı adı `^[a-zA-Z0-9_-]{3,24}$`, görünen adda HTML/JS karakteri yok, zayıf PIN (`security.is_weak_pin`) reddedilir, kayıtta bal küpü (`website`) + tek kullanımlık doğrulama sorusu (`GET /api/v1/auth/challenge`).
+- `security_logs` tablosu: hatalı PIN, kilitleme, hız sınırı aşımı, bot girişimi ve yüksek tutarlı işlem; IP yalnızca HMAC özetiyle saklanır. `ENV=production` → `/docs`, `/redoc`, `/openapi.json` kapalı, health yalnızca `{"status": "ok"}`.
 - Yeni sütunlar `portfolio_db._ADDED_COLUMNS` ile eski veritabanlarına otomatik eklenir.
 - Canlı yayın: `render.yaml` / `Dockerfile` + `railway.json`, `frontend/vercel.json`; adımlar `CANLI_YAYIN_REHBERI.md`.
 
