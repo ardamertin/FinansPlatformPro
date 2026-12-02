@@ -23,6 +23,7 @@ Bu belge, bu depoda çalışan Gemini ajanları ve geliştiriciler için bağlay
 ## 4. Mimari
 - `backend/core/config.py` — merkezî ayarlar
 - `backend/core/security.py` — şifre özeti (PBKDF2-SHA256), şifre politikası, oturum belirteci, reCAPTCHA
+- `backend/core/cache.py` — stale-while-revalidate önbellek, arka plan görevleri, zaman aşımı
 - `backend/core/rate_limit.py` — IP bazlı hız sınırlayıcı + güvenlik başlıkları
 - `backend/main.py` — FastAPI, CORS, Türkçe hata işleyicileri
 - `backend/services/market_data.py` — yfinance + TTL önbellek + EMA9/EMA21/Bollinger
@@ -38,6 +39,7 @@ Bu belge, bu depoda çalışan Gemini ajanları ve geliştiriciler için bağlay
 - Para hareketleri (bakiye düşme, alım-satım, FX swap, kopyalama) yalnızca `PortfolioService._write_tx()` içinde yapılır: PostgreSQL'de `SELECT ... FOR UPDATE`, SQLite'ta süreç içi yazma kilidi; bakiye kontrolü kilidin içinde. Yeni kurulumlarda bakiye/lot için `CHECK >= 0` kısıtı vardır.
 - Girdi kalkanı: istek gövdesi en fazla 64 KB (413), kullanıcı adı `^[a-zA-Z0-9_-]{3,24}$`, görünen adda HTML/JS karakteri yok, kayıtta bal küpü (`website`). **Google reCAPTCHA v2:** `RECAPTCHA_SECRET_KEY` tanımlıysa kayıt ve girişte `recaptcha_token` Google üzerinden doğrulanır (başarısızsa 400 + `security_logs`); boşsa doğrulama kapalıdır. Ön yüz widget'ı `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` ile açılır. reCAPTCHA dış çağrısı yalnızca `security._recaptcha_request` üzerindendir (testlerde sahtelenir).
 - `security_logs` tablosu: hatalı şifre, kilitleme, hız sınırı aşımı, bot/reCAPTCHA girişimi ve yüksek tutarlı işlem; IP yalnızca HMAC özetiyle saklanır. `ENV=production` → `/docs`, `/redoc`, `/openapi.json` kapalı, health yalnızca `{"status": "ok"}`.
+- **Performans:** önbellekler stale-while-revalidate çalışır (`core/cache.py` → `SWRCache`): süresi dolan veri anında döner, yenileme arka planda yapılır. Fiyat 60 sn, XAI/AI 5 dk, haber duygusu 30 dk taze sayılır. Dış çağrılar en fazla `EXTERNAL_TIMEOUT` (5 sn) beklenir; Yahoo'ya aynı anda en fazla `MAX_PARALLEL_DOWNLOADS` (4) indirme gider ve günlük veride sembol başına tek 2 yıllık indirme yapılıp kısa dönemler yerelde kesilir. XAI haber duygusunu beklemez (`sentiment_pending`); duygu arka planda hesaplanıp karara eklenir. Açılışta `warm_up()` popüler sembolleri (`WARMUP_SYMBOLS`) arka planda önbelleğe alır; testlerde `WARMUP_ENABLED=false`. scikit-learn/SciPy yalnızca kullanıldıkları fonksiyonda yüklenir. Ön yüzde `useFetch` son yanıtı `sessionStorage`'da tutar (oturum kapanınca silinir).
 - Yeni sütunlar `portfolio_db._ADDED_COLUMNS` ile eski veritabanlarına otomatik eklenir.
 - Canlı yayın: `render.yaml` / `Dockerfile` + `railway.json`, `frontend/vercel.json`; adımlar `CANLI_YAYIN_REHBERI.md`.
 
