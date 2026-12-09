@@ -76,3 +76,12 @@ npm --prefix frontend run dev        # http://localhost:3000
 - Yatırım tavsiyesi niteliği taşımadığına dair uyarı (`disclaimer`) AI yanıtlarında yer alır.
 - Gizli bilgiler (.env, anahtarlar) depoya eklenmez.
 - Gereksiz açıklama yok; kod okunur, isimler açıklayıcıdır.
+
+## 7. Devir düzeni
+- Oturum başında `docs/SIRADAKI_GOREV.md` dosyasını oku ve oradaki görevi yap. Bu dosyayı **değiştirme**.
+- Görev bitince `docs/RAPOR.md` dosyasının **üzerine** en çok 60 satırlık rapor yaz: ne yapıldı, test sonuçları,
+  aldığın kararlar, bilinen sorunlar, PR bağlantısı ve insandan beklenen kararlar.
+- `docs/YOL_HARITASI.md` içinde ilgili aşamanın durumunu (bekliyor / devam / PR açık / bitti) ve notunu güncelle.
+- `SIRADAKI_GOREV.md` ve `RAPOR.md` yereldir (`.gitignore`); depoya eklenmez. Yol haritası depodadır.
+- **İnsan onayı olmadan asla:** `main`'e doğrudan push etme, PR merge etme, canlı ortam değişkenlerini veya
+  anahtarlarını değiştirme, gerçek broker ya da gerçek para bağlama. İş her zaman ayrı dalda yapılır ve PR ile sunulur.
