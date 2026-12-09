@@ -65,5 +65,6 @@ npm --prefix frontend run dev        # http://localhost:3000
   aldığın kararlar, bilinen sorunlar, PR bağlantısı ve insandan beklenen kararlar.
 - `docs/YOL_HARITASI.md` içinde ilgili aşamanın durumunu (bekliyor / devam / PR açık / bitti) ve notunu güncelle.
 - `SIRADAKI_GOREV.md` ve `RAPOR.md` yereldir (`.gitignore`); depoya eklenmez. Yol haritası depodadır.
+  Dosyalar yoksa `docs/sablonlar/` altındaki `*.ornek.md` şablonlarından kopyalanır.
 - **İnsan onayı olmadan asla:** `main`'e doğrudan push etme, PR merge etme, canlı ortam değişkenlerini veya
   anahtarlarını değiştirme, gerçek broker ya da gerçek para bağlama. İş her zaman ayrı dalda yapılır ve PR ile sunulur.

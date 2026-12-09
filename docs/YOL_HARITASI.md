@@ -5,7 +5,7 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 
 | # | Aşama | Durum | Not |
 |---|-------|-------|-----|
-| 1 | Broker altyapısı: broker arayüzü, PaperBroker, risk motoru, otomasyon seviyeleri, emir denetim kaydı | PR açık | [#2](https://github.com/ardamertin/FinansPlatformPro/pull/2) |
+| 1 | Broker altyapısı: broker arayüzü, PaperBroker, risk motoru, otomasyon seviyeleri, emir denetim kaydı | bitti | [#2](https://github.com/ardamertin/FinansPlatformPro/pull/2) 2026-12-09'da merge edildi; canlıda `TRADING_MODE=demo` |
 | 2 | İşlem Merkezi arayüzü: emir verme, otomasyon seviyesi, acil durdurma, emir geçmişi ve onay bekleyen emirler | bekliyor | 1. aşamanın API'sine dayanır |
 | 3 | Strateji motoru ve geriye dönük test (backtest) | bekliyor | |
 | 4 | Sanal parayla otomatik işlem ve izleme | bekliyor | 1 ve 3'e dayanır; yalnızca PaperBroker |
@@ -20,4 +20,6 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 ## Yol haritası dışındaki açık işler
 | İş | Durum | Not |
 |----|-------|-----|
-| Dayanıklı oturum doğrulaması, Euro dönüşümü, avatar kategori adları | PR açık | [#1](https://github.com/ardamertin/FinansPlatformPro/pull/1) |
+| Dayanıklı oturum doğrulaması, Euro dönüşümü, avatar kategori adları | bitti | [#1](https://github.com/ardamertin/FinansPlatformPro/pull/1) 2026-12-09'da merge edildi |
+| Devir düzeni (yol haritası, yerel görev/rapor dosyaları, ajan kuralları) | bitti | [#3](https://github.com/ardamertin/FinansPlatformPro/pull/3) 2026-12-09'da merge edildi |
+| Devir şablonları (`docs/sablonlar/`) | PR açık | `devir-sablonlari` dalı |
