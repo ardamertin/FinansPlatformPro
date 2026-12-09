@@ -5,9 +5,9 @@ import { AreaSeries, createChart, LineSeries, LineStyle, type Time } from "light
 import type { Forecast, LinePoint } from "@/lib/api";
 import { chartTheme } from "./CandleChart";
 
-const MASK = "#0D1322";
-const OUTER = "#152748";
-const INNER = "#1F3D73";
+const MASK = "#12161C";
+const OUTER = "#3A2F0B";
+const INNER = "#6B5310";
 
 /** Son kapanışlar + Monte Carlo yüzdelik konisi (p5–p95 dış bant, p25–p75 iç bant, p50 medyan). */
 export function RiskConeChart({ history, forecast }: { history: LinePoint[]; forecast: Forecast }) {
@@ -21,7 +21,7 @@ export function RiskConeChart({ history, forecast }: { history: LinePoint[]; for
       grid: { vertLines: { visible: false }, horzLines: { visible: false } },
       handleScroll: false,
       handleScale: false,
-      timeScale: { borderColor: "#1E293B", fixLeftEdge: true, fixRightEdge: true },
+      timeScale: { borderColor: "#2B3139", fixLeftEdge: true, fixRightEdge: true },
     });
     const cone = forecast.risk_cone;
     const anchor = history.at(-1);
@@ -31,7 +31,7 @@ export function RiskConeChart({ history, forecast }: { history: LinePoint[]; for
     ];
     const area = (key: "p5" | "p25" | "p75" | "p95", top: string, bottom: string) => {
       const s = chart.addSeries(AreaSeries, {
-        topColor: top, bottomColor: bottom, lineColor: "rgba(59,130,246,0.55)", lineWidth: 1,
+        topColor: top, bottomColor: bottom, lineColor: "rgba(240,185,11,0.55)", lineWidth: 1,
         priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
       });
       s.setData(withAnchor(key));

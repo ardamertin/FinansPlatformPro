@@ -10,7 +10,7 @@ import { pct, price } from "@/lib/format";
 
 /** Günlük değişime göre Finviz tarzı renk skalası (−3% … +3%). */
 function heatColor(change?: number): string {
-  if (change == null) return "#1E293B";
+  if (change == null) return "#2B3139";
   const t = Math.max(-1, Math.min(1, change / 3));
   const base = [30, 41, 59];
   const target = t >= 0 ? [16, 185, 129] : [239, 68, 68];
@@ -161,7 +161,7 @@ function OpportunityRadar({ onOpen }: { onOpen: (a: { symbol: string; name: stri
                   <td className="py-2.5 pr-2">
                     <div className="flex items-center gap-2">
                       <div className="h-1.5 w-20 overflow-hidden rounded-full bg-line">
-                        <div className="h-full rounded-full bg-gradient-to-r from-electric to-emerald" style={{ width: `${r.ai_score}%` }} />
+                        <div className="h-full rounded-full bg-gradient-to-r from-[#FCD535] to-[#C99400]" style={{ width: `${r.ai_score}%` }} />
                       </div>
                       <span className="font-mono font-semibold text-white">{r.ai_score}</span>
                     </div>

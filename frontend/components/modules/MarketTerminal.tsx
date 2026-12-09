@@ -123,7 +123,7 @@ export function MarketTerminal({ onTrade }: { onTrade: () => void }) {
                 <button
                   key={p.value}
                   onClick={() => setPeriod(p.value)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${period === p.value ? "bg-electric text-white" : "text-slate-400 hover:text-white"}`}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${period === p.value ? "bg-electric text-night" : "text-slate-400 hover:text-white"}`}
                 >
                   {p.label}
                 </button>
@@ -168,12 +168,14 @@ export function MarketTerminal({ onTrade }: { onTrade: () => void }) {
         </p>
       </Card>
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div id="analiz-risk" className="grid scroll-mt-4 gap-4 xl:grid-cols-2">
         <XaiPanel symbol={selected.symbol} />
         <RiskPanel symbol={selected.symbol} chart={chart.data} />
       </div>
 
-      <NewsSentimentCard symbol={selected.symbol} />
+      <div id="haber-duygusu" className="scroll-mt-4">
+        <NewsSentimentCard symbol={selected.symbol} />
+      </div>
     </div>
   );
 }
@@ -284,7 +286,7 @@ function XaiPanel({ symbol }: { symbol: string }) {
             </div>
           </div>
           {pending && (
-            <p className="mb-3 flex items-center gap-2 rounded-lg border border-electric/30 bg-electric/10 px-3 py-2 text-[11px] text-blue-200">
+            <p className="mb-3 flex items-center gap-2 rounded-lg border border-electric/30 bg-electric/10 px-3 py-2 text-[11px] text-amber-100">
               <span className="size-1.5 animate-pulse rounded-full bg-electric" />
               Haber duygusu analizi arka planda hazırlanıyor; birkaç saniye içinde karara eklenecek{refreshing ? "…" : "."}
             </p>
@@ -359,8 +361,8 @@ function RiskPanel({ symbol, chart }: { symbol: string; chart: ChartData | null 
           </p>
           {history.length > 0 ? <RiskConeChart history={history} forecast={data} /> : <Empty text="Geçmiş fiyat verisi bekleniyor…" />}
           <div className="mt-1 flex flex-wrap gap-3 text-[11px] text-slate-500">
-            <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm bg-[#152748]" /> %5–%95 aralığı</span>
-            <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm bg-[#1F3D73]" /> %25–%75 aralığı</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm bg-[#3A2F0B]" /> %5–%95 aralığı</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm bg-[#6B5310]" /> %25–%75 aralığı</span>
             <span className="flex items-center gap-1"><span className="h-0.5 w-3 bg-emerald" /> Medyan senaryo</span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">

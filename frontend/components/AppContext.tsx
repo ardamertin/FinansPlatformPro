@@ -3,9 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, Info, XCircle, X } from "lucide-react";
 import {
-  api, errorMessage, FALLBACK_APP_NAME, setAuthToken, setUnauthorizedHandler, type AppConfig, type Portfolio, type User,
+  api, ApiError, errorMessage, FALLBACK_APP_NAME, setAuthToken, setUnauthorizedHandler, type AppConfig, type Portfolio, type User,
 } from "@/lib/api";
 import { clearCache, readCache, writeCache } from "@/lib/cache";
+import { readViewState } from "@/lib/viewState";
 
 type ToastKind = "success" | "error" | "info";
 interface Toast {
@@ -39,6 +40,7 @@ interface AppState {
 const Ctx = createContext<AppState | null>(null);
 const USER_KEY = "fc.user_id";
 const TOKEN_KEY = "fc.token";
+const DEFAULT_ASSET: SelectedAsset = { symbol: "THYAO.IS", name: "Türk Hava Yolları" };
 
 export function useApp(): AppState {
   const ctx = useContext(Ctx);
@@ -53,7 +55,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [authReady, setAuthReady] = useState(false);
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
   const [portfolioVersion, setPortfolioVersion] = useState(0);
-  const [selected, setSelected] = useState<SelectedAsset>({ symbol: "THYAO.IS", name: "Türk Hava Yolları" });
+  // F5 sonrası seçili varlık URL'den (?symbol=) veya son kayıtlı durumdan geri yüklenir.
+  const [selected, setSelected] = useState<SelectedAsset>(() => {
+    const restored = readViewState();
+    return restored.symbol ? { symbol: restored.symbol, name: restored.name ?? restored.symbol } : DEFAULT_ASSET;
+  });
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastId = useRef(0);
   const userRef = useRef<User | null>(null);
@@ -143,7 +149,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setPortfolio(p);
         writeCache("portfolio", p);
       })
-      .catch(() => {
+      .catch((err) => {
+        // Ağ hatası / zaman aşımı / sunucu hatası oturumu silmez; varsa önbellekteki oturumla devam edilir,
+        // bir sonraki açılışta doğrulama yeniden denenir. Yalnızca sunucu belirteci reddederse oturum kapatılır.
+        const rejected = err instanceof ApiError && (err.status === 401 || err.status === 403);
+        if (!rejected) {
+          if (err instanceof ApiError && err.status === 0) setBackendOnline(false);
+          return;
+        }
         setAuthToken(null);
         setUser(null);
         userRef.current = null;
@@ -184,7 +197,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-4 right-4 z-[70] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
         {toasts.map((t) => (
           <div
             key={t.id}

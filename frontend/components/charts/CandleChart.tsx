@@ -32,15 +32,15 @@ const COLORS = {
   ema9: "#F59E0B",
   ema21: "#A855F7",
   bb: "#3B82F6",
-  grid: "rgba(30,41,59,0.55)",
+  grid: "rgba(43,49,57,0.6)",
   text: "#94A3B8",
 };
 
 export const chartTheme = {
   layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: COLORS.text, fontFamily: "var(--font-inter), sans-serif", attributionLogo: false },
   grid: { vertLines: { color: COLORS.grid }, horzLines: { color: COLORS.grid } },
-  rightPriceScale: { borderColor: "#1E293B" },
-  timeScale: { borderColor: "#1E293B" },
+  rightPriceScale: { borderColor: "#2B3139" },
+  timeScale: { borderColor: "#2B3139" },
   localization: {
     locale: "tr-TR",
     priceFormatter: (p: number) => price(p),
@@ -89,8 +89,8 @@ export function CandleChart({ data, markers, overlays }: { data: ChartData; mark
       ...chartTheme,
       autoSize: true,
       crosshair: { mode: CrosshairMode.Normal },
-      timeScale: { borderColor: "#1E293B", timeVisible: typeof data.candles[0]?.time === "number", tickMarkFormatter: tickFormatter },
-      rightPriceScale: { borderColor: "#1E293B", scaleMargins: { top: 0.08, bottom: 0.22 } },
+      timeScale: { borderColor: "#2B3139", timeVisible: typeof data.candles[0]?.time === "number", tickMarkFormatter: tickFormatter },
+      rightPriceScale: { borderColor: "#2B3139", scaleMargins: { top: 0.08, bottom: 0.22 } },
     });
     chartRef.current = chart;
 
@@ -115,7 +115,7 @@ export function CandleChart({ data, markers, overlays }: { data: ChartData; mark
       ema9: line("ema9", COLORS.ema9, 2),
       ema21: line("ema21", COLORS.ema21, 2),
       bbUpper: line("bollinger_upper", COLORS.bb, 1, LineStyle.Dashed),
-      bbMiddle: line("bollinger_middle", "rgba(59,130,246,0.5)", 1, LineStyle.Dotted),
+      bbMiddle: line("bollinger_middle", "rgba(240,185,11,0.5)", 1, LineStyle.Dotted),
       bbLower: line("bollinger_lower", COLORS.bb, 1, LineStyle.Dashed),
     };
     markersApi.current = createSeriesMarkers(candles, []);

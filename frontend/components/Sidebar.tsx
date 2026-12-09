@@ -7,10 +7,10 @@ import { AccountCard } from "./AccountCard";
 import { api, errorMessage, type MessageResponse, type Quote } from "@/lib/api";
 import { money, num, parseInput, pct, trendClass } from "@/lib/format";
 
-export function Sidebar() {
+export function Sidebar({ onOpenProfile }: { onOpenProfile?: () => void }) {
   return (
-    <aside className="flex flex-col gap-4">
-      <AccountCard />
+    <aside className="flex min-w-0 flex-col gap-4">
+      <AccountCard onOpenProfile={onOpenProfile} />
       <WalletCards />
       <FxDesk />
     </aside>

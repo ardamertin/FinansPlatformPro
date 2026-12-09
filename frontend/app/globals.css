@@ -1,10 +1,15 @@
 @import "tailwindcss";
 
 @theme {
-  --color-night: #060913;
-  --color-glass: #0d1322;
-  --color-line: #1e293b;
-  --color-electric: #3b82f6;
+  /* Obsidian & Gold — "electric" eski adıyla korunur, birincil vurgu rengidir (altın). */
+  --color-night: #0b0e11;
+  --color-glass: #12161c;
+  --color-panel: #161b22;
+  --color-line: #2b3139;
+  --color-gold: #f0b90b;
+  --color-gold-soft: #fcd535;
+  --color-gold-deep: #c99400;
+  --color-electric: #f0b90b;
   --color-emerald: #10b981;
   --color-coral: #ef4444;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -14,31 +19,31 @@
 html,
 body {
   background: var(--color-night);
-  color: #e2e8f0;
+  color: #eaecef;
 }
 
 body {
   background-image:
-    radial-gradient(1200px 600px at 10% -10%, rgba(59, 130, 246, 0.10), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, rgba(16, 185, 129, 0.06), transparent 60%);
+    radial-gradient(1200px 600px at 10% -10%, rgba(240, 185, 11, 0.07), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgba(240, 185, 11, 0.04), transparent 60%);
   background-attachment: fixed;
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-line bg-glass/80 backdrop-blur-xl shadow-[0_0_0_1px_rgba(59,130,246,0.04),0_20px_40px_-24px_rgba(0,0,0,0.8)];
+    @apply rounded-2xl border border-line bg-glass/80 backdrop-blur-xl shadow-[0_0_0_1px_rgba(240,185,11,0.03),0_20px_40px_-24px_rgba(0,0,0,0.85)];
   }
   .card-title {
     @apply flex items-center gap-2 text-[13px] font-semibold uppercase tracking-wider text-slate-300;
   }
   .input {
-    @apply w-full rounded-lg border border-line bg-night/70 px-3 py-2 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-electric focus:ring-2 focus:ring-electric/25;
+    @apply w-full rounded-lg border border-line bg-night/70 px-3 py-2 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-gold focus:ring-2 focus:ring-gold/25;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 bg-electric text-white hover:bg-blue-500 shadow-[0_0_20px_-6px_rgba(59,130,246,0.7)];
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 bg-gold text-night hover:bg-gold-soft active:bg-gold-deep shadow-[0_0_20px_-6px_rgba(240,185,11,0.6)];
   }
   .btn-buy {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 bg-emerald text-white hover:bg-emerald-400;
@@ -47,7 +52,7 @@ body {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 bg-coral text-white hover:bg-red-400;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 border border-line bg-night/40 text-slate-200 hover:border-electric/60 hover:text-white;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 border border-line bg-night/40 text-slate-200 hover:border-gold/60 hover:text-white;
   }
   .chip {
     @apply rounded-full border px-3 py-1 text-xs font-medium transition;
@@ -77,7 +82,18 @@ body {
 .flash-down { animation: flash-down 1.2s ease-out; }
 
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: #2b3139; border-radius: 8px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(240, 185, 11, 0.45); }
+
+:focus-visible { outline: 2px solid var(--color-gold); outline-offset: 2px; }
+::selection { background: rgba(240, 185, 11, 0.35); color: #fff; }
+
+@keyframes drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+.drawer-in { animation: drawer-in 0.22s ease-out; }
+.fade-in { animation: fade-in 0.18s ease-out; }
+.pop-in { animation: pop-in 0.2s ease-out; }
 ::-webkit-scrollbar-track { background: transparent; }
 
 input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }

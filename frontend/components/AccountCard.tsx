@@ -6,6 +6,8 @@ import { useApp } from "./AppContext";
 import { Recaptcha, RECAPTCHA_SITE_KEY } from "./Recaptcha";
 import { api, errorMessage, type AuthResponse } from "@/lib/api";
 import { money } from "@/lib/format";
+import { useProfile } from "@/lib/profile";
+import { AvatarSvg } from "./Avatar";
 
 // ------------------------------------------------------------------ şifre politikası (sunucudaki kuralların aynası)
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,24}$/;
@@ -181,7 +183,7 @@ export function AuthForm() {
             role="tab"
             aria-selected={mode === m}
             onClick={() => switchMode(m)}
-            className={`rounded-lg py-2 transition ${mode === m ? "bg-electric text-white" : "text-slate-400 hover:text-white"}`}
+            className={`rounded-lg py-2 transition ${mode === m ? "bg-electric text-night" : "text-slate-400 hover:text-white"}`}
           >
             {m === "giris" ? "Giriş Yap" : "Kayıt Ol"}
           </button>
@@ -240,7 +242,7 @@ export function AuthForm() {
           <p className="rounded-lg border border-emerald/30 bg-emerald/10 px-3 py-2 text-emerald-300">
             Yeni hesabınıza <b>{money(initial.TRY, "TRY", 0)}</b> ve <b>{money(initial.USD, "USD", 0)}</b> sanal başlangıç bakiyesi tanımlanır.
           </p>
-          <p className="flex gap-2 rounded-lg border border-electric/30 bg-electric/10 px-3 py-2 text-blue-200">
+          <p className="flex gap-2 rounded-lg border border-electric/30 bg-electric/10 px-3 py-2 text-amber-100">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
             <span>
               Şifreniz <b>PBKDF2-SHA256</b> (600.000 tur) ile tuzlanıp özetlenerek saklanır; açık hâliyle hiçbir yerde tutulmaz.
@@ -259,21 +261,29 @@ export function AuthForm() {
 }
 
 // ------------------------------------------------------------------ giriş yapılmış hesap kartı (sol panel)
-export function AccountCard() {
+export function AccountCard({ onOpenProfile }: { onOpenProfile?: () => void }) {
   const { user, logout } = useApp();
+  const { avatar, prefs } = useProfile(user?.id);
   if (!user) return null;
   return (
     <section className="card p-4">
       <div className="flex items-center gap-3">
-        <div className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-electric to-emerald text-sm font-bold text-white">
-          {user.display_name.slice(0, 2).toLocaleUpperCase("tr-TR")}
-        </div>
+        <button
+          type="button"
+          onClick={onOpenProfile}
+          className="shrink-0 rounded-full ring-2 ring-gold/40 transition hover:ring-gold active:scale-95"
+          title="Profili ve avatarı düzenle"
+          aria-label="Profili ve avatarı düzenle"
+        >
+          {avatar && <AvatarSvg avatar={avatar} size={40} className="rounded-full" />}
+        </button>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 truncate font-semibold text-white">
             {user.display_name}
             {user.has_password && <ShieldCheck className="size-3.5 shrink-0 text-emerald" aria-label="Güçlü şifreyle korunan hesap" />}
           </p>
           <p className="truncate text-xs text-slate-400">@{user.username} · Yatırımcı No. {user.id}</p>
+          {prefs.bio && <p className="truncate text-[11px] italic text-gold/80">“{prefs.bio}”</p>}
         </div>
         <button className="btn-ghost px-2.5" onClick={logout} title="Oturumu kapat" aria-label="Oturumu kapat">
           <LogOut className="size-4" />
