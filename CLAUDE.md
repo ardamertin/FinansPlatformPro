@@ -43,7 +43,7 @@ backend/
 frontend/                 # Next.js (App Router, TS) + Tailwind v4 + lightweight-charts + lucide-react
   lib/api.ts              # API istemcisi + sözleşme tipleri (NEXT_PUBLIC_API_URL, varsayılan http://localhost:8000)
   components/AppContext.tsx # Marka (GET /api/v1/config), oturum, portföy, seçili varlık, bildirimler
-  components/modules/     # 5 terminal modülü
+  components/modules/     # 7 terminal modülü (Canlı Piyasa, Isı Haritası, Alım-Satım, İşlem Merkezi, Strateji Testi, Markowitz, Yatırımcı Ligi)
 ```
 - Ön yüzde marka adı yalnızca `useApp().appName` üzerinden kullanılır; yedek değer `lib/api.ts` → `FALLBACK_APP_NAME`.
 - Servisler birbirinden bağımsızdır; `portfolio_db` fiyatları bir **fiyat sağlayıcı** fonksiyonu
