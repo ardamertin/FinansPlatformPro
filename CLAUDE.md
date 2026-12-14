@@ -46,6 +46,7 @@ frontend/                 # Next.js (App Router, TS) + Tailwind v4 + lightweight
   components/modules/     # 8 terminal modülü (Canlı Piyasa, Isı Haritası, Alım-Satım, İşlem Merkezi, Strateji Testi, Model Karnesi, Markowitz, Yatırımcı Ligi)
 ```
 - Ön yüzde marka adı yalnızca `useApp().appName` üzerinden kullanılır; yedek değer `lib/api.ts` → `FALLBACK_APP_NAME`.
+- Renkler yalnızca `app/globals.css` içindeki `--t-*` tema değişkenlerinde (Altın/Neon, `<html data-theme>`) tanımlanır; grafikler `useThemePalette()` ile okur. Tema/yoğunluk/para birimi `fc.prefs.<userId>` anahtarında profile özeldir (`lib/theme.ts`); metin/zemin çiftleri WCAG AA (≥ 4.5:1) testle denetlenir.
 - Servisler birbirinden bağımsızdır; `portfolio_db` fiyatları bir **fiyat sağlayıcı** fonksiyonu
   üzerinden alır (bağımlılık enjeksiyonu) — testlerde sahte sağlayıcı kullanılır.
 - Piyasa verisi dış çağrıları **yalnızca** `market_data._download`, haber çağrıları **yalnızca**

@@ -32,6 +32,7 @@ Bu belge, bu depoda çalışan Gemini ajanları ve geliştiriciler için bağlay
 - `backend/services/portfolio_db.py` — SQLAlchemy (SQLite/PostgreSQL havuzlu), güçlü şifre, FX swap, alım-satım, lig, kopyalama
 - `backend/tests/` — ağ erişimi olmadan pytest
 - `frontend/` — Next.js (App Router, TS) + Tailwind v4 + lightweight-charts; marka yalnızca `useApp().appName`, yedek değer `lib/api.ts` → `FALLBACK_APP_NAME`
+  Renkler yalnızca `app/globals.css` içindeki `--t-*` tema değişkenlerinde (Altın/Neon, `<html data-theme>`) tanımlanır; grafikler `useThemePalette()` ile okur. Tema/yoğunluk/para birimi `fc.prefs.<userId>` anahtarında profile özeldir (`lib/theme.ts`); metin/zemin çiftleri WCAG AA (≥ 4.5:1) testle denetlenir.
 - `frontend/components/modules/` — 8 terminal modülü (Canlı Piyasa, Isı Haritası, Alım-Satım, İşlem Merkezi, Strateji Testi, Model Karnesi, Markowitz, Yatırımcı Ligi)
 - Dış çağrılar yalnızca `market_data._download` (piyasa) ve `sentiment_engine._fetch_news` (haber), `security._recaptcha_request` (reCAPTCHA) üzerinden; para hesapları `Decimal` ile.
 - **Tam üyelik duvarı:** `POST /api/v1/auth/login`, `POST /api/v1/users`, `GET /api/v1/health` ve `GET /api/v1/config` (yalnızca marka/herkese açık ayarlar) dışındaki tüm `/api/v1/*` uç noktaları `Authorization: Bearer <token>` ister (`AuthGateMiddleware`, yoksa 401). Ön yüz oturum yokken yalnızca giriş/kayıt ekranını (`AuthGate`) gösterir.
