@@ -20,7 +20,7 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 ## Yol haritası dışındaki açık işler
 | İş | Durum | Not |
 |----|-------|-----|
-| CI iskeleti: arka uç + ön yüz testleri, derleme, engellemeyen pip-audit | PR açık | `.github/workflows/ci.yml`; dal koruması Arda'da |
+| CI iskeleti: arka uç + ön yüz testleri, derleme, engellemeyen pip-audit | PR açık | [#28](https://github.com/ardamertin/FinansPlatformPro/pull/28); `.github/workflows/ci.yml`; dal koruması Arda'da |
 | Dayanıklı oturum doğrulaması, Euro dönüşümü, avatar kategori adları | bitti | [#1](https://github.com/ardamertin/FinansPlatformPro/pull/1) 2026-12-09'da merge edildi |
 | Devir düzeni (yol haritası, yerel görev/rapor dosyaları, ajan kuralları) | bitti | [#3](https://github.com/ardamertin/FinansPlatformPro/pull/3) 2026-12-09'da merge edildi |
 | Devir şablonları (`docs/sablonlar/`) | bitti | [#4](https://github.com/ardamertin/FinansPlatformPro/pull/4) 2026-12-09'da merge edildi |
