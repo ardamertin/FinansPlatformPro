@@ -24,4 +24,4 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 | Devir düzeni (yol haritası, yerel görev/rapor dosyaları, ajan kuralları) | bitti | [#3](https://github.com/ardamertin/FinansPlatformPro/pull/3) 2026-12-09'da merge edildi |
 | Devir şablonları (`docs/sablonlar/`) | bitti | [#4](https://github.com/ardamertin/FinansPlatformPro/pull/4) 2026-12-09'da merge edildi |
 | Denetim düzeltmesi: şifre değiştirme hız sınırı, özetleme maliyeti, şifre değişince eski oturumların kapanması | PR açık | [#26](https://github.com/ardamertin/FinansPlatformPro/pull/26); belirteç sürümü (`users.token_version`) |
-| Dürüst metinler: sinyal gücü, simüle senaryo payı, sunucu bağlantısı/veri gecikmesi, TradingView atfı, ortak yüzde biçimi | PR açık | Yalnızca görünen metinler; JSON sözleşmesi aynı |
+| Dürüst metinler: sinyal gücü, simüle senaryo payı, sunucu bağlantısı/veri gecikmesi, TradingView atfı, ortak yüzde biçimi | PR açık | [#29](https://github.com/ardamertin/FinansPlatformPro/pull/29); yalnızca görünen metinler, JSON sözleşmesi aynı |
