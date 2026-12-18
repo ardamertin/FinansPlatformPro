@@ -62,6 +62,7 @@ frontend/                 # Next.js (App Router, TS) + Tailwind v4 + lightweight
 - **Performans:** önbellekler stale-while-revalidate çalışır (`core/cache.py` → `SWRCache`): süresi dolan veri anında döner, yenileme arka planda yapılır. Fiyat 60 sn, XAI/AI 5 dk, haber duygusu 30 dk taze sayılır. Dış çağrılar en fazla `EXTERNAL_TIMEOUT` (5 sn) beklenir; Yahoo'ya aynı anda en fazla `MAX_PARALLEL_DOWNLOADS` (4) indirme gider ve günlük veride sembol başına tek 2 yıllık indirme yapılıp kısa dönemler yerelde kesilir. XAI haber duygusunu beklemez (`sentiment_pending`); duygu arka planda hesaplanıp karara eklenir. Açılışta `warm_up()` popüler sembolleri (`WARMUP_SYMBOLS`) arka planda önbelleğe alır; testlerde `WARMUP_ENABLED=false`. scikit-learn/SciPy yalnızca kullanıldıkları fonksiyonda yüklenir. Ön yüzde `useFetch` son yanıtı `sessionStorage`'da tutar (oturum kapanınca silinir).
 - **Model Karnesi:** `backend/data/model_karnesi.json` yalnızca `scripts/model_karnesi_olustur.py` ile `reports/` altındaki en güncel `toplu_backtest`, `ai_dogruluk` ve `var_dogruluk` JSON özetlerinden üretilir (elle sayı girilmez, ≤ 30 KB). `scripts/var_dogruluk.py` ürünün Monte Carlo VaR'ını modeli değiştirmeden walk-forward sınar: 30 günlük çakışmayan pencereler, %95/%99, Kupiec POF + Christoffersen, tabanlar tarihsel simülasyon (250 gün) ve EWMA (λ=0,94). `var_levels` kayıtlarının kararı Türkçedir ("Hedefe uygun" / "Riski olduğundan az gösteriyor" / "Riski olduğundan fazla gösteriyor"); ekrandaki VaR notu bu sonuçtan türer, abartı içermez.
 - Şema değişikliğinde yeni sütun `portfolio_db._ADDED_COLUMNS` listesine eklenir (eski veritabanlarına otomatik eklenir).
+- **CI:** `.github/workflows/ci.yml` her PR'da ve `main`'e push'ta çalışır, gizli anahtar istemez: arka uç (Python 3.12, `requirements-dev.txt`, `pytest backend/tests -q`), ön yüz (Node 22, `npm ci`, `npm test`, sahte `NEXT_PUBLIC_API_URL` ile `npm run build`) ve engellemeyen `pip-audit`. Canlı imaj yalnızca `requirements.txt` kurar; test araçları `requirements-dev.txt` içindedir. `npm test` deseni `lib/**/*.test.mjs` (Node 22 klasör yolunu kabul etmez).
 - Canlı yayın: `render.yaml` / `Dockerfile` + `railway.json` (arka uç), `frontend/vercel.json` (ön yüz),
   adımlar `CANLI_YAYIN_REHBERI.md` içindedir.
 - Para hesapları `Decimal` ile yapılır; TRY 2, USD 2, lot miktarı 6 ondalık hassasiyettedir.
@@ -70,7 +71,7 @@ frontend/                 # Next.js (App Router, TS) + Tailwind v4 + lightweight
 ## 5. Komutlar
 ```bash
 # Proje kökünden
-.venv/Scripts/python -m pip install -r backend/requirements.txt
+.venv/Scripts/python -m pip install -r backend/requirements-dev.txt   # requirements.txt + pytest
 .venv/Scripts/python -m pytest backend/tests -q
 .venv/Scripts/python -m uvicorn backend.main:app --port 8000
 npm --prefix frontend install
