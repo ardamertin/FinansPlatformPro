@@ -20,6 +20,7 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 ## Yol haritası dışındaki açık işler
 | İş | Durum | Not |
 |----|-------|-----|
+| Denetim düzeltmesi: X-Forwarded-For sahteciliğiyle IP hız sınırını atlatma | PR açık | [#27](https://github.com/ardamertin/FinansPlatformPro/pull/27); `ClientIPMiddleware`, `TRUSTED_PROXY_HOPS` (varsayılan 1) |
 | Dayanıklı oturum doğrulaması, Euro dönüşümü, avatar kategori adları | bitti | [#1](https://github.com/ardamertin/FinansPlatformPro/pull/1) 2026-12-09'da merge edildi |
 | Devir düzeni (yol haritası, yerel görev/rapor dosyaları, ajan kuralları) | bitti | [#3](https://github.com/ardamertin/FinansPlatformPro/pull/3) 2026-12-09'da merge edildi |
 | Devir şablonları (`docs/sablonlar/`) | bitti | [#4](https://github.com/ardamertin/FinansPlatformPro/pull/4) 2026-12-09'da merge edildi |
