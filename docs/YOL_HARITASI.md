@@ -20,7 +20,7 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 ## Yol haritası dışındaki açık işler
 | İş | Durum | Not |
 |----|-------|-----|
-| Denetim düzeltmesi: X-Forwarded-For sahteciliğiyle IP hız sınırını atlatma | PR açık | [#27](https://github.com/ardamertin/FinansPlatformPro/pull/27); `ClientIPMiddleware`, `TRUSTED_PROXY_HOPS` (varsayılan 1) |
+| Denetim düzeltmesi: X-Forwarded-For sahteciliğiyle IP hız sınırını atlatma | bitti | [#27](https://github.com/ardamertin/FinansPlatformPro/pull/27) merge edildi (`3afbd36`); `ClientIPMiddleware`, `TRUSTED_PROXY_HOPS=1`; iki cihazlı IP testi Arda tarafından yapıldı, ayar doğru |
 | Dayanıklı oturum doğrulaması, Euro dönüşümü, avatar kategori adları | bitti | [#1](https://github.com/ardamertin/FinansPlatformPro/pull/1) 2026-12-09'da merge edildi |
 | Devir düzeni (yol haritası, yerel görev/rapor dosyaları, ajan kuralları) | bitti | [#3](https://github.com/ardamertin/FinansPlatformPro/pull/3) 2026-12-09'da merge edildi |
 | Devir şablonları (`docs/sablonlar/`) | bitti | [#4](https://github.com/ardamertin/FinansPlatformPro/pull/4) 2026-12-09'da merge edildi |
@@ -28,4 +28,5 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 | Denetim düzeltmesi: şifre değiştirme hız sınırı, özetleme maliyeti, şifre değişince eski oturumların kapanması | bitti | [#26](https://github.com/ardamertin/FinansPlatformPro/pull/26) merge edildi (`ce7569d`); belirteç sürümü (`users.token_version`) |
 | Dürüst metinler: sinyal gücü, simüle senaryo payı, sunucu bağlantısı/veri gecikmesi, TradingView atfı, ortak yüzde biçimi | bitti | [#29](https://github.com/ardamertin/FinansPlatformPro/pull/29) merge edildi (`3b9ed85`); yalnızca görünen metinler, JSON sözleşmesi aynı |
 | Veri dayanıklılığı 1: hata türü ayrımı (404/503 + Retry-After), sembol bazında hata önbelleği ve 429 geri çekilmesi, portföy/lig bayat fiyat işareti | bitti | [#31](https://github.com/ardamertin/FinansPlatformPro/pull/31) merge edildi (`254c20f`); denetim bulgu 4, 5, 9. Kalıcı son fiyat ve emirde fiyat yaşı PR 5'te |
-| Mobil ve durum: mobil/tablet modül sekmeleri, "Son alınan veri gösteriliyor" etiketi, sunucuya ulaşılamazken emir kilidi, erişilebilirlik (etiketler, 40 px dokunma hedefi, odak halkası) | PR açık | [#32](https://github.com/ardamertin/FinansPlatformPro/pull/32); denetim bulgu 15, 16, 20, 21; dal `mobil-ve-durum` |
+| Mobil ve durum: mobil/tablet modül sekmeleri, "Son alınan veri gösteriliyor" etiketi, sunucuya ulaşılamazken emir kilidi, erişilebilirlik (etiketler, 40 px dokunma hedefi, odak halkası) | bitti | [#32](https://github.com/ardamertin/FinansPlatformPro/pull/32) merge edildi (`c0a2d55`); denetim bulgu 15, 16, 20, 21 |
+| Veri dayanıklılığı 2: kalıcı son fiyat (`last_prices`, yalnızca gösterim), emirde fiyat yaşı (`MAX_ORDER_PRICE_AGE`, 503 + Retry-After), ligde bayat sembolün kullanıcı başına kendi maliyetiyle değerlenmesi, lig önbelleği, tek USD/TRY anahtarı ve paralel kur, gereksiz ön yüz isteklerinin azaltılması | PR açık | [#33](https://github.com/ardamertin/FinansPlatformPro/pull/33); denetim bulgu 5, 6, 13, 14 + lig maliyet hatası; dal `veri-dayanikliligi-2` |
