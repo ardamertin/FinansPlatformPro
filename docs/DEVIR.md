@@ -13,14 +13,13 @@ Yeni oturum için kısa özet. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam l
 ## Kalan işler
 Yol haritasından (sırayı Arda belirler):
 - Aşama 4: sanal parayla otomatik işlem ve izleme (yalnızca `PaperBroker`).
-- Aşama 5: risk kontrolünü `_write_tx` kilidinin içine almak; günlük zarar sınırına açık pozisyon zararını katmak; gerçek broker adaptörü. Her madde Arda'nın onayını ister.
+- Aşama 5: risk kontrolünün `_write_tx` kilidinin içine alınması PR'da (yol haritasına bakın); kalanlar: günlük zarar sınırına açık pozisyon zararını katmak; gerçek broker adaptörü. Her madde Arda'nın onayını ister.
 - Aşama 6: `next@16` yükseltmesi (kırıcı ana sürüm).
 
 Küçük işler:
 - Düzeltilmiş Pillow çıkınca `backend/requirements.txt` yükseltilecek.
 - Ön yüz CSP'si yalnızca rapor modunda; zorlamaya geçiş nonce ve Arda'nın onayını ister.
 - Backtest komisyon/kayma değerleri ön yüzde elle yansıtılıyor (`frontend/lib/backtest.ts` içindeki TODO).
-- Yol haritası aşama 3 notu eski: "PR'da" denen ölçüm araştırması #17 ile birleşti; aşamanın bitip bitmediğine Arda karar verir.
 - Etiketin çıkıp kaybolması ve modül parçası indirme hatası tarayıcıda elle denendi; kalıcı e2e testi yok.
 
 Arda'dan beklenen: duman testi zorunlu olacaksa GitHub dal korumasına eklemek.
