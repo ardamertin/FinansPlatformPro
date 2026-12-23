@@ -9,11 +9,11 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 | 2 | İşlem Merkezi arayüzü: emir verme, otomasyon seviyesi, acil durdurma, emir geçmişi ve onay bekleyen emirler | bitti | [#5](https://github.com/ardamertin/FinansPlatformPro/pull/5) ve [#6](https://github.com/ardamertin/FinansPlatformPro/pull/6) merge edildi |
 | 3 | Strateji motoru ve geriye dönük test (backtest) | bitti | Çekirdek motor [#9](https://github.com/ardamertin/FinansPlatformPro/pull/9) ve düzeltmeler [#10](https://github.com/ardamertin/FinansPlatformPro/pull/10) merge edildi; `GET /api/v1/backtest` uç noktası [#11](https://github.com/ardamertin/FinansPlatformPro/pull/11) ve arayüz hazırlığı [#12](https://github.com/ardamertin/FinansPlatformPro/pull/12) merge edildi; "Strateji Testi" arayüzü (`BacktestPanel`) [#13](https://github.com/ardamertin/FinansPlatformPro/pull/13) merge edildi, iyileştirmeler [#14](https://github.com/ardamertin/FinansPlatformPro/pull/14) merge edildi; toplu test araştırması (`backend/services/strategies.py` + `scripts/toplu_backtest.py`, 19 sabit varlık × 3 strateji, yarı dönem kırılımı; rapor `reports/` altında, depoya girmez) [#15](https://github.com/ardamertin/FinansPlatformPro/pull/15) merge edildi; ölçüm doğruluğu araştırması (ısınmalı `eval_start`, nakit getirisi varsayımı, ek 10 ABD hissesiyle yanlılık azaltma, varlık + zaman bloğu bootstrap'ı) ve AI tahmin doğruluk karnesi (`scripts/ai_dogruluk.py`, walk-forward) [#17](https://github.com/ardamertin/FinansPlatformPro/pull/17) merge edildi |
 | 4 | Sanal parayla otomatik işlem ve izleme | bekliyor | 1 ve 3'e dayanır; yalnızca PaperBroker |
-| 5 | Gerçek para öncesi zorunlular (aşağıda) | devam | Her madde insan onayı ister; ilk madde PR'da, diğerleri bekliyor |
+| 5 | Gerçek para öncesi zorunlular (aşağıda) | devam | Her madde insan onayı ister; ilk madde bitti, diğerleri bekliyor |
 | 6 | `npm audit` açıkları ve Next.js sürüm yükseltmesi | bekliyor | Önerilen düzeltme `next@16` (kırıcı ana sürüm) |
 
 ## 5. aşama — gerçek para öncesi zorunlular
-- [ ] Risk kontrolünü bakiye kilidinin (`_write_tx`) içine almak; eşzamanlı emirlerin limitleri birlikte aşmasını önlemek. **PR açık** ([#45](https://github.com/ardamertin/FinansPlatformPro/pull/45)); dal `claude/nifty-edison-u52o00`.
+- [x] Risk kontrolünü bakiye kilidinin (`_write_tx`) içine almak; eşzamanlı emirlerin limitleri birlikte aşmasını önlemek. [#45](https://github.com/ardamertin/FinansPlatformPro/pull/45) merge edildi (`d22e227`); dal `claude/nifty-edison-u52o00`.
 - [ ] Günlük zarar sınırına gerçekleşmemiş (açık pozisyon) zararı katmak.
 - [ ] Gerçek broker adaptörü (`brokers.LIVE_BROKERS`); anahtarlar yalnızca ortam değişkeninde, depoda asla.
 
@@ -40,3 +40,4 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 | Terminal modüllerinin `dynamic()` ile bölünmesi | bitti | [#41](https://github.com/ardamertin/FinansPlatformPro/pull/41) merge edildi (`c18eb4d`); denetim bulgu 26; dal `modulleri-bol`; ilk yük 227 → 141 kB |
 | `GET /users` başkalarının şifre durumu alanlarını döndürmez | bitti | [#42](https://github.com/ardamertin/FinansPlatformPro/pull/42) merge edildi (`0a06a36`); dal `uye-listesi-gizlilik` |
 | Belgeler: #38–#42 notları (`CLAUDE.md`, `GEMINI.md`, yol haritası) | bitti | [#43](https://github.com/ardamertin/FinansPlatformPro/pull/43) merge edildi (`dc08179`); dal `belgeler-gece-calismasi` |
+| Onay bekleyen emir yalnızca bir kez işlenir: eşzamanlı onay/onay ve onay/iptal çakışmaları (`claim_order`) | PR açık | [#46](https://github.com/ardamertin/FinansPlatformPro/pull/46); dal `claude/nifty-edison-u52o00`; SQLite ve PostgreSQL yarış testleri |
