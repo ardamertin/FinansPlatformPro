@@ -13,7 +13,7 @@ from typing import Any, Callable, Iterator
 
 from sqlalchemy import (
     Boolean, CheckConstraint, DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint, create_engine, event,
-    func, inspect, select, text,
+    func, inspect, select, text, update,
 )
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
@@ -1287,6 +1287,17 @@ class PortfolioService:
                 raise PortfolioError("Emir kaydı bulunamadı.", 404)
             for key, value in fields.items():
                 setattr(row, key, value)
+
+    def claim_order(self, user_id: int, order_id: int, **fields: Any) -> bool:
+        """Onay bekleyen emri atomik olarak yeni duruma geçirir (koşullu tek UPDATE). Emir bu arada başka bir istekçe
+        onaylandıysa ya da iptal edildiyse hiçbir şey yazmaz ve False döner; aynı emri yalnızca bir istek alabilir."""
+        with self._write_tx(invalidate=False) as session:
+            result = session.execute(
+                update(OrderAudit)
+                .where(OrderAudit.id == order_id, OrderAudit.user_id == user_id, OrderAudit.status == "ONAY_BEKLIYOR")
+                .values(**fields).execution_options(synchronize_session=False)
+            )
+            return result.rowcount == 1
 
     @staticmethod
     def _order_dict(o: OrderAudit) -> dict[str, Any]:
