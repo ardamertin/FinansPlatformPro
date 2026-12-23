@@ -3,8 +3,8 @@
 Yeni oturum için kısa özet. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam listesi `docs/YOL_HARITASI.md` içindedir; çelişki olursa onlar geçerlidir.
 
 ## Güncel durum
-- `main`: `d22e227`. #38–#45 birleşti; zorunlu CI işleri her PR'da birleştirmeden önce yeşildi.
-- Açık PR: #46 (onay bekleyen emir yalnızca bir kez işlenir; onay/iptal çakışması). Arda'nın `merge 46` yazmasını bekler.
+- `main`: `0064547`. #38–#46 birleşti; zorunlu CI işleri her PR'da birleştirmeden önce yeşildi.
+- Açık PR: #47 ("Portföyüm ve BIST 100" getiri grafiği). Arda'nın `merge 47` yazmasını bekler.
 - Ürün demo modunda (`TRADING_MODE=demo`); yalnızca `PaperBroker` var, gerçek para yok.
 - CI: arka uç (PostgreSQL 16 kilit testleri dahil), ön yüz testleri ve derleme, Playwright duman testi. Engellemeyen iş: `pip-audit`.
 - `pip-audit` kırmızı: `pillow 13.0.0`, CVE-2026-137940. İnceleme #36'da: düzeltilmiş sürüm yoktu, avatar kodu etkilenmiyor.

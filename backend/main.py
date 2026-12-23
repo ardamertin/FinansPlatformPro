@@ -28,7 +28,7 @@ from backend.core.security import (
     DISPLAY_NAME_RULE, PASSWORD_MAX_LENGTH, USERNAME_RULE, create_token, decode_token_claims, is_safe_text, is_valid_username,
     password_problem, recaptcha_enabled, verify_recaptcha,
 )
-from backend.services import ai_engine, market_data, sentiment_engine
+from backend.services import ai_engine, market_data, performance, sentiment_engine
 from backend.services.ai_engine import AIEngineError
 from backend.services.backtest import BacktestParams, run_backtest
 from backend.services.market_data import MarketDataError
@@ -198,7 +198,7 @@ RATE_RULES = [
     rule("yapay_zeka", "GET,POST", r"^/api/v1/ai/", settings.rate_limit_ai),
     rule("yapay_zeka", "GET", r"^/api/v1/backtest/?$", settings.rate_limit_ai),  # geriye dönük test: AI kovasıyla aynı kota
     rule("piyasa", "GET", r"^/api/v1/market/", settings.rate_limit_piyasa),
-    rule("okuma", "GET", r"^/api/v1/(users(/\d+/(portfolio|transactions))?|leaderboard|model-karnesi)/?$", settings.rate_limit_okuma),
+    rule("okuma", "GET", r"^/api/v1/(users(/\d+/(portfolio|performance|transactions))?|leaderboard|model-karnesi)/?$", settings.rate_limit_okuma),
 ]
 # Hız kovası gerektirmeyen uçlar (yöntem, yol). Yeni uç eklenip kovası unutulursa test_rate_limit_coverage kırılır.
 RATE_LIMIT_EXEMPT = {
@@ -827,6 +827,13 @@ def portfolio(user_id: int, request: Request, svc: PortfolioService = Depends(ge
     for row in public["holdings"]:
         row["name"] = market_data.asset_info(row["symbol"])["name"]
     return public
+
+
+@app.get("/api/v1/users/{user_id}/performance", tags=["Portföy"])
+def portfolio_performance(user_id: int = Depends(require_owner),
+                          svc: PortfolioService = Depends(get_portfolio_service)) -> dict[str, Any]:
+    """Portföy getirisi ile BIST 100, hesap açılışından bu yana (yalnızca hesap sahibine)."""
+    return performance.compare_with_benchmark(svc.ledger(user_id), market_data.get_daily_closes)
 
 
 @app.get("/api/v1/users/{user_id}/transactions", tags=["Portföy"])

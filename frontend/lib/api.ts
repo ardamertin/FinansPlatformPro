@@ -314,6 +314,27 @@ export interface Transaction {
   /** Emirde kullanılan fiyatın sağlayıcıdan alındığı an. */
   price_as_of?: string | null;
 }
+/** Portföy getirisi ↔ BIST 100 (yalnızca hesap sahibine). `null` = o gün hesaplanamadı; nedeni `gaps` içindedir. */
+export interface PerformancePoint {
+  time: string;
+  portfolio_return_pct: number | null;
+  benchmark_return_pct: number | null;
+}
+export interface PerformanceGap {
+  series: "portfolio" | "benchmark";
+  start: string;
+  end: string;
+  message: string;
+}
+export interface Performance {
+  start_date: string;
+  end_date: string | null;
+  benchmark: { symbol: string; name: string };
+  points: PerformancePoint[];
+  gaps: PerformanceGap[];
+  message: string | null;
+  note: string;
+}
 export interface Ranking {
   rank: number;
   title: string;

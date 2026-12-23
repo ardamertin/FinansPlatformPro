@@ -55,7 +55,7 @@ export function formatTime(t: Time, long = false): string {
     : { day: "2-digit", month: "short" });
 }
 
-const tickFormatter = (t: Time, type: number) => {
+export const tickFormatter = (t: Time, type: number) => {
   const d = typeof t === "number" ? new Date(t * 1000) : typeof t === "string" ? new Date(`${t}T00:00:00`) : new Date(t.year, t.month - 1, t.day);
   if (type === 0) return d.toLocaleString("tr-TR", { year: "numeric" });
   if (type === 1) return d.toLocaleString("tr-TR", { month: "short" });
