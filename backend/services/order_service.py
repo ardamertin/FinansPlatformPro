@@ -236,32 +236,43 @@ class OrderService:
         return {**base, "status": "GERCEKLESTI", "order_id": order_id, "message": fill.get("message"),
                 "risk": risk.as_dict(), "fill": fill}
 
+    def _claim(self, user_id: int, order_id: int, **fields: Any) -> None:
+        """Onay sürecindeki her durum geçişi buradan yapılır; emri başka bir istek aldıysa 409."""
+        if not self.portfolio.claim_order(user_id, order_id, **fields):
+            raise self._not_pending(self.portfolio.get_order(user_id, order_id))
+
+    @staticmethod
+    def _not_pending(record: dict[str, Any]) -> PortfolioError:
+        return PortfolioError(f"Yalnızca onay bekleyen emirler onaylanabilir (mevcut durum: {record['status_label']}).", 409)
+
     def approve(self, user_id: int, order_id: int, ip: str | None = None) -> dict[str, Any]:
-        """Onay bekleyen emri güncel fiyat ve güncel risk durumuyla yeniden değerlendirip verir."""
+        """Onay bekleyen emri güncel fiyat ve güncel risk durumuyla yeniden değerlendirip verir. Emir broker'a
+        gitmeden önce atomik olarak alınır: eşzamanlı onaylardan yalnızca biri işler, iptal edilen emir işlenmez."""
         record = self.portfolio.get_order(user_id, order_id)
         if record["status"] != "ONAY_BEKLIYOR":
-            raise PortfolioError(f"Yalnızca onay bekleyen emirler onaylanabilir (mevcut durum: {record['status_label']}).", 409)
+            raise self._not_pending(record)
         try:
             order = self.price_order(user_id, record["symbol"], record["side"], record["quantity"] if not record["sell_all"] else None,
                                      record["amount"], record["sell_all"])
         except PortfolioError as exc:
-            self.portfolio.update_order(order_id, status="HATA", result_message=exc.message)
+            self._claim(user_id, order_id, status="HATA", result_message=exc.message)
             raise
         risk = self.assess(user_id, order)
         if not risk.approved:
-            self.portfolio.update_order(order_id, status="REDDEDILDI", risk_approved=False, risk_summary=risk.summary,
-                                        result_message=risk.summary)
+            self._claim(user_id, order_id, status="REDDEDILDI", risk_approved=False, risk_summary=risk.summary,
+                        result_message=risk.summary)
             raise OrderRejected(f"{APPROVAL_REJECTION} {risk.summary}", order_id, risk)
-        self.portfolio.update_order(order_id, status="ISLENIYOR", risk_approved=True, risk_summary=risk.summary,
-                                    price=order.price, value_try=order.value_try, price_as_of=order.price_as_of)
+        self._claim(user_id, order_id, status="ISLENIYOR", risk_approved=True, risk_summary=risk.summary,
+                    price=order.price, value_try=order.value_try, price_as_of=order.price_as_of)
         fill, risk = self._execute(user_id, order_id, order, risk, ip, APPROVAL_REJECTION)
         return {**fill, "order_id": order_id, "risk": risk.as_dict()}
 
     def cancel(self, user_id: int, order_id: int) -> dict[str, Any]:
         record = self.portfolio.get_order(user_id, order_id)
         if record["status"] == "ONAY_BEKLIYOR":
-            self.portfolio.update_order(order_id, status="IPTAL", result_message="Emir kullanıcı tarafından iptal edildi.")
-            return {"message": f"{record['symbol']} emri iptal edildi.", "order": self.portfolio.get_order(user_id, order_id)}
+            if self.portfolio.claim_order(user_id, order_id, status="IPTAL", result_message="Emir kullanıcı tarafından iptal edildi."):
+                return {"message": f"{record['symbol']} emri iptal edildi.", "order": self.portfolio.get_order(user_id, order_id)}
+            record = self.portfolio.get_order(user_id, order_id)  # bu arada onaylandı ya da iptal edildi
         if record["status"] == "GERCEKLESTI":
             raise PortfolioError(f"{record['symbol']} emri zaten gerçekleşti; gerçekleşmiş emir iptal edilemez.", 409)
         raise PortfolioError(f"Bu emir iptal edilemez (mevcut durum: {record['status_label']}).", 409)
