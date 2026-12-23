@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Ban, Briefcase, History, Lock, Receipt, ShoppingCart } from "lucide-react";
 import { useApp } from "../AppContext";
+import { PerformanceCard } from "../PerformanceCard";
 import { Card, Empty, ErrorNote, Loading, StaleNotice, StaleTag } from "../ui";
 import { api, errorMessage, type MessageResponse, type Quote, type Transaction } from "@/lib/api";
 import { useFetch, useReloadOnChange } from "@/lib/hooks";
@@ -23,6 +24,7 @@ export function TradingDesk() {
         <OrderTicket />
         <Positions />
       </div>
+      {user && <PerformanceCard />}
       {user && <TransactionHistory />}
     </div>
   );

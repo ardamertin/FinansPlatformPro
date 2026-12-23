@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import type { Page } from "@playwright/test";
 import type {
-  Anomalies, AppConfig, AuthResponse, Catalog, ChartData, Explain, Forecast, OrdersResponse, Overview, Portfolio, Quote, Radar,
+  Anomalies, AppConfig, AuthResponse, Catalog, ChartData, Explain, Forecast, OrdersResponse, Overview, Performance, Portfolio, Quote, Radar,
   Ranking, Sentiment, TradingSettings, Transaction, User,
 } from "../lib/api";
 
@@ -38,6 +38,12 @@ const portfolio: Portfolio = {
     unrealized_pnl: 0, unrealized_pnl_pct: 0, weight_pct: 0.68, price_stale: false, price_as_of: NOW,
   }],
   totals: { cash_try: 437_000, holdings_try: 3000, equity_try: 440_000, equity_usd: 12_941, equity_eur: 11_891, initial_equity_try: 440_000, return_pct: 0 },
+};
+// 20.–24. günlerde portföy kapanışı yok: çizgi bölünmeli, neden metni görünmeli
+const performance: Performance = {
+  start_date: DAYS[0], end_date: DAYS[59], benchmark: { symbol: "XU100.IS", name: "BIST 100" }, message: null, note: "Getiriler TL cinsindendir.",
+  points: DAYS.map((time, i) => ({ time, portfolio_return_pct: i >= 20 && i < 25 ? null : i * 0.25, benchmark_return_pct: Math.sin(i / 8) * 5 })),
+  gaps: [{ series: "portfolio", start: DAYS[20], end: DAYS[24], message: "Portföy getirisi gösterilemiyor. Günlük kapanış yok: THYAO.IS." }],
 };
 const catalog: Catalog = {
   bist: { label: "BIST", assets: [{ symbol: "THYAO.IS", name: "Türk Hava Yolları" }] },
@@ -98,6 +104,7 @@ const GET_ROUTES: [RegExp, (match: RegExpMatchArray) => unknown][] = [
   [/^model-karnesi$/, () => scorecard],
   [/^leaderboard$/, () => ({ title: "Yatırımcı Ligi", count: 1, rankings, stale_symbols: [] })],
   [/^users\/1\/portfolio$/, () => portfolio],
+  [/^users\/1\/performance$/, () => performance],
   [/^users\/1\/transactions$/, () => transactions],
   [/^users\/1\/trading-settings$/, () => settings],
   [/^users\/1\/orders$/, () => orders],

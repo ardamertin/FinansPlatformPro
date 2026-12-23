@@ -9,8 +9,9 @@ import threading
 import time
 from abc import ABC, abstractmethod
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
-from typing import Any, Callable, Protocol
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+from typing import Any, Callable, Iterable, Protocol
 
 import httpx
 import numpy as np
@@ -21,6 +22,7 @@ from concurrent.futures import TimeoutError as FutureTimeout
 
 from backend.core.cache import FailureBackoff, SWRCache, submit_background, submit_io
 from backend.core.config import ORDER_PRICE_UNAVAILABLE, settings
+from backend.services.performance import CloseSeries
 
 logger = logging.getLogger(__name__)
 
@@ -422,6 +424,27 @@ def get_history(symbol: str, period: str = "1y", interval: str = "1d") -> pd.Dat
     if interval == "1d" and period in _SLICEABLE_PERIODS:
         return _history_cache.get(key, lambda: _sliced_history(symbol, period, key))
     return _history_cache.get(key, lambda: _load_history(symbol, period, interval, key))
+
+
+def get_daily_closes(symbols: Iterable[str], since: date) -> dict[str, CloseSeries]:
+    """Sembollerin `since` gününden (ve öncesindeki tatil payından) bugüne günlük kapanışları. Veri alınamayan sembol
+    sonuçta yer almaz. Verinin alındığı günün mumu henüz kesinleşmediği için kapanış sayılmaz."""
+    age = (datetime.now(timezone.utc).date() - since).days + 15  # başlangıç hafta sonuna/tatile denk gelebilir
+    period = next((p for p, days in (("2y", 730), ("5y", 1825), ("10y", 3650)) if age <= days), "max")
+
+    def load(symbol: str) -> CloseSeries | None:
+        try:
+            df = get_history(symbol, period, "1d")
+        except MarketDataError as exc:
+            logger.info("Günlük kapanış alınamadı %s: %s", symbol, exc)
+            return None
+        covered = datetime.fromtimestamp(df.attrs.get("fetched_at") or time.time(), timezone.utc).date() - timedelta(days=1)
+        closes = {ts.date(): Decimal(str(value)) for ts, value in df["Close"].items() if value > 0 and ts.date() <= covered}
+        return CloseSeries(closes, covered)
+
+    unique = sorted(set(symbols))
+    with ThreadPoolExecutor(max_workers=4, thread_name_prefix="kapanis") as pool:
+        return {sym: series for sym, series in zip(unique, pool.map(load, unique)) if series is not None}
 
 
 def _slice_period(df: pd.DataFrame, period: str) -> pd.DataFrame:

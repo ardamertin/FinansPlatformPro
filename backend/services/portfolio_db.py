@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -21,6 +22,7 @@ from sqlalchemy.pool import StaticPool
 
 from backend.core.config import ORDER_PRICE_UNAVAILABLE, normalize_database_url, settings
 from backend.services.avatar_image import AvatarImageError, sanitize_avatar_image
+from backend.services.performance import Ledger, LedgerEntry
 from backend.core.security import (
     DISPLAY_NAME_LENGTH_RULE, DISPLAY_NAME_MAX_LENGTH, DISPLAY_NAME_RULE, USERNAME_RULE, hash_ip, hash_password, is_safe_text, is_valid_username, password_problem,
     verify_password,
@@ -146,6 +148,16 @@ def _fmt_qty(value: Decimal) -> str:
 def _fmt(value: Decimal) -> str:
     text = f"{_money(value):,.2f}"
     return text.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def swap_note(received: Decimal, currency: str) -> str:
+    """Takasta karşı cüzdana giren tutarın kaydı; `swap_received` aynı biçimi geri okur (birlikte değiştirilmeli)."""
+    return f"{_fmt(received)} {currency} alındı"
+
+
+def swap_received(note: str | None) -> Decimal | None:
+    match = re.fullmatch(r"([\d.]+,\d{2}) (?:TRY|USD) alındı", note or "")
+    return Decimal(match[1].replace(".", "").replace(",", ".")) if match else None
 
 
 # --------------------------------------------------------------------------- modeller
@@ -789,7 +801,7 @@ class PortfolioService:
             user.usd_balance = _money(user.usd_balance - amount)
             user.try_balance = _money(user.try_balance + received)
         session.add(Transaction(user_id=user.id, kind="DOVIZ_TAKASI", currency=from_currency, amount=amount,
-                                fx_rate=rate, note=f"{_fmt(received)} {'USD' if from_currency == 'TRY' else 'TRY'} alındı"))
+                                fx_rate=rate, note=swap_note(received, "USD" if from_currency == "TRY" else "TRY")))
         session.info["last_fx_received"] = received
         return received
 
@@ -1160,6 +1172,27 @@ class PortfolioService:
                 "note": t.note, "created_at": t.created_at.isoformat() if t.created_at else None,
                 "price_as_of": _iso_or_none(t.price_as_of),
             } for t in rows]
+
+    def ledger(self, user_id: int) -> Ledger:
+        """Bakiye ve tüm işlemler, eskiden yeniye. Tek sorguyla okunur: araya giren bir emir ikisini ayrıştıramaz."""
+        with self.SessionLocal() as session:
+            rows = session.execute(
+                select(User.created_at, User.try_balance, User.usd_balance, Transaction)
+                .outerjoin(Transaction, Transaction.user_id == User.id)
+                .where(User.id == user_id).order_by(Transaction.id)
+            ).all()
+        if not rows:
+            raise PortfolioError("Kullanıcı bulunamadı.", 404)
+        created_at, try_balance, usd_balance, _ = rows[0]
+        return Ledger(
+            created_at=_parse_time(created_at),
+            balances={"TRY": try_balance, "USD": usd_balance},
+            entries=[LedgerEntry(
+                at=_parse_time(t.created_at), kind=t.kind, symbol=t.symbol, currency=t.currency, amount=t.amount,
+                quantity=t.quantity, price=t.price,
+                received=swap_received(t.note) if t.kind == "DOVIZ_TAKASI" else None,
+            ) for *_, t in rows if t is not None],
+        )
 
     # ---------------------------------------------------------------- emir altyapısı (broker / risk motoru)
     def quote(self, symbol: str) -> tuple[Decimal, str]:
