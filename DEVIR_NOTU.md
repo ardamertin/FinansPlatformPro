@@ -6,14 +6,14 @@ Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam 
 ## Projenin durumu
 - `main`: `5746dbc`. #47'ye kadar bütün PR'lar birleşti; bu not hazırlanırken açık PR yoktu.
 - `main` üzerindeki son CI: arka uç testleri, ön yüz testleri ve derleme, Playwright duman testi yeşil.
-- Engellemeyen `pip-audit` işi kırmızı. Bilinen neden: `pillow` CVE-2026-137940; #36'daki incelemede düzeltilmiş sürüm yoktu ve avatar kodu etkilenmiyordu.
+- Engellemeyen `pip-audit` işi kırmızı; tek pakette tek açık bildiriyor: `pillow 13.0.0` (CVE-2026-137940), düzeltilmiş sürüm bildirmiyor. #36'daki incelemeye göre avatar kodu etkilenmiyor.
 - Ürün demo modunda (`TRADING_MODE=demo`): yalnızca `PaperBroker` var, gerçek para yok.
 
 ## Yapılanlar
 - Broker arayüzü, risk motoru, otomasyon seviyeleri, emir denetim kaydı ve İşlem Merkezi (aşama 1–2).
 - Strateji motoru, backtest, Model Karnesi ve VaR doğruluk ölçümü (aşama 3).
 - Risk kontrolü bakiye kilidinin içinde (#45); onay bekleyen emir yalnızca bir kez işlenir (#46).
-- "Portföyüm ve BIST 100" getiri grafiği (#47). Yol haritasındaki satırı hâlâ "PR açık" görünüyor; "bitti" yapılmalı.
+- "Portföyüm ve BIST 100" getiri grafiği (#47).
 - Güvenlik ve dayanıklılık: IP hız sınırı, şifre değişince eski oturumların kapanması, veri hatalarında geri çekilme, kalıcı son fiyat, portföy gizliliği.
 - Temalar, avatarlar, profil sayfası, mobil sekmeler; CI'da PostgreSQL kilit testleri ve duman testi.
 
@@ -30,13 +30,13 @@ Küçük işler:
 - Backtest komisyon/kayma değerleri ön yüzde elle yansıtılıyor (`frontend/lib/backtest.ts` içindeki TODO).
 - Duman testi zorunlu olacaksa Arda'nın GitHub dal korumasına eklemesi gerekir.
 
-## Yalnızca bu bilgisayarda duran işler
-Hiçbiri GitHub'da değil; Arda karar verene kadar silinmemeli.
+## `main` dışında duran yerel işler
+İlk iki satır 24.12.2026'da GitHub'a yedeklendi, diğerleri yalnızca yerelde; Arda karar verene kadar hiçbiri silinmemeli.
 
 | Kopya | Ne var | Not |
 |---|---|---|
-| `C:/Dev/FinansPlatformPro` | `mobil-ve-durum` dalında commit edilmemiş 3 değişik + 2 yeni dosya (`AppContext.tsx`, `api.ts`, `hooks.ts`, `dataStatus.ts`, `dataStatus.test.mjs`) | Aynı konu #32 ile farklı bir uygulamayla birleşti; buradaki sürüm `main`'dekinden farklı |
-| `C:/Dev/FinansPlatformPro` | `yedek-2c259ac` dalında push edilmemiş 1 commit | 09.12 tarihli eski arayüz (Obsidian & Gold tema); birebir hâli `main`'de yok |
+| `C:/Dev/FinansPlatformPro` | `mobil-ve-durum` dalında commit edilmemiş 3 değişik + 2 yeni dosya (`AppContext.tsx`, `api.ts`, `hooks.ts`, `dataStatus.ts`, `dataStatus.test.mjs`) | Aynı konu #32 ile farklı bir uygulamayla birleşti; buradaki sürüm `main`'dekinden farklı. Yedeği: `yedek-mobil-ve-durum` dalı (`e07ec3d`) |
+| `C:/Dev/FinansPlatformPro` | `yedek-2c259ac` dalında `main`'e girmemiş 1 commit | 09.12 tarihli eski arayüz (Obsidian & Gold tema); birebir hâli `main`'de yok. Aynı adlı dal GitHub'a push edildi |
 | `C:/Dev/FinansPlatformPro` | Yerel `backend/finans.db`, `reports/`, `docs/RAPOR.md` | `.gitignore` kapsamında |
 | Masaüstü (yerel) `FinansPlatformPro` | 1 stash: `.claude/launch.json` | Yalnızca yerel başlatma ayarı |
 | Masaüstü (yerel) `FinansPlatformPro` | İzlenmeyen `FinansAIProjesi/` klasörü | Kendi deposu (`FinansAI`) olan eski proje; içinde commit edilmemiş 4 değişik dosya ve izlenmeyen dosyalar var |
