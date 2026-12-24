@@ -1,0 +1,76 @@
+# Devir Notu (24.12.2026)
+
+Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam listesi `docs/YOL_HARITASI.md` içindedir.
+`docs/DEVIR.md` 23.12.2026 tarihli önceki nottur; durum bilgisinde bu dosya geçerlidir.
+
+## Projenin durumu
+- `main`: `5746dbc`. #47'ye kadar bütün PR'lar birleşti; bu not hazırlanırken açık PR yoktu.
+- `main` üzerindeki son CI: arka uç testleri, ön yüz testleri ve derleme, Playwright duman testi yeşil.
+- Engellemeyen `pip-audit` işi kırmızı. Bilinen neden: `pillow` CVE-2026-137940; #36'daki incelemede düzeltilmiş sürüm yoktu ve avatar kodu etkilenmiyordu.
+- Ürün demo modunda (`TRADING_MODE=demo`): yalnızca `PaperBroker` var, gerçek para yok.
+
+## Yapılanlar
+- Broker arayüzü, risk motoru, otomasyon seviyeleri, emir denetim kaydı ve İşlem Merkezi (aşama 1–2).
+- Strateji motoru, backtest, Model Karnesi ve VaR doğruluk ölçümü (aşama 3).
+- Risk kontrolü bakiye kilidinin içinde (#45); onay bekleyen emir yalnızca bir kez işlenir (#46).
+- "Portföyüm ve BIST 100" getiri grafiği (#47). Yol haritasındaki satırı hâlâ "PR açık" görünüyor; "bitti" yapılmalı.
+- Güvenlik ve dayanıklılık: IP hız sınırı, şifre değişince eski oturumların kapanması, veri hatalarında geri çekilme, kalıcı son fiyat, portföy gizliliği.
+- Temalar, avatarlar, profil sayfası, mobil sekmeler; CI'da PostgreSQL kilit testleri ve duman testi.
+
+## Kalanlar
+Sırayı Arda belirler:
+- Aşama 4: sanal parayla otomatik işlem ve izleme (yalnızca `PaperBroker`).
+- Aşama 5: günlük zarar sınırına açık pozisyon zararını katmak; gerçek broker adaptörü. Her madde Arda'nın onayını ister.
+- Aşama 6: `next@16` yükseltmesi (kırıcı ana sürüm).
+
+Küçük işler:
+- Emir `ISLENIYOR` durumundayken sunucu kapanırsa kayıt o durumda kalır; toparlama yok.
+- Düzeltilmiş Pillow çıkınca `backend/requirements.txt` yükseltilecek.
+- Ön yüz CSP'si yalnızca rapor modunda; zorlamaya geçiş Arda'nın onayını ister.
+- Backtest komisyon/kayma değerleri ön yüzde elle yansıtılıyor (`frontend/lib/backtest.ts` içindeki TODO).
+- Duman testi zorunlu olacaksa Arda'nın GitHub dal korumasına eklemesi gerekir.
+
+## Yalnızca bu bilgisayarda duran işler
+Hiçbiri GitHub'da değil; Arda karar verene kadar silinmemeli.
+
+| Kopya | Ne var | Not |
+|---|---|---|
+| `C:/Dev/FinansPlatformPro` | `mobil-ve-durum` dalında commit edilmemiş 3 değişik + 2 yeni dosya (`AppContext.tsx`, `api.ts`, `hooks.ts`, `dataStatus.ts`, `dataStatus.test.mjs`) | Aynı konu #32 ile farklı bir uygulamayla birleşti; buradaki sürüm `main`'dekinden farklı |
+| `C:/Dev/FinansPlatformPro` | `yedek-2c259ac` dalında push edilmemiş 1 commit | 09.12 tarihli eski arayüz (Obsidian & Gold tema); birebir hâli `main`'de yok |
+| `C:/Dev/FinansPlatformPro` | Yerel `backend/finans.db`, `reports/`, `docs/RAPOR.md` | `.gitignore` kapsamında |
+| Masaüstü (yerel) `FinansPlatformPro` | 1 stash: `.claude/launch.json` | Yalnızca yerel başlatma ayarı |
+| Masaüstü (yerel) `FinansPlatformPro` | İzlenmeyen `FinansAIProjesi/` klasörü | Kendi deposu (`FinansAI`) olan eski proje; içinde commit edilmemiş 4 değişik dosya ve izlenmeyen dosyalar var |
+| Masaüstü (OneDrive) `FinansPlatformPro` | İzlenmeyen `AGENTS.md`; yerel `reports/` | `AGENTS.md`, `CLAUDE.md`'nin eski sürümünün Codex uyarlaması |
+
+Yerel `main` dalları geridedir; işe başlamadan önce `git pull --ff-only` yapın.
+
+## Çalıştırma adımları
+Proje kökünden, Windows (CI: Python 3.12, Node 22):
+
+```bash
+git checkout main && git pull --ff-only
+python -m venv .venv                       # yalnızca ilk kurulumda
+.venv/Scripts/python -m pip install -r backend/requirements-dev.txt
+npm --prefix frontend install
+
+.venv/Scripts/python -m uvicorn backend.main:app --port 8000
+npm --prefix frontend run dev              # ayrı terminalde; http://localhost:3000
+```
+
+Testler:
+
+```bash
+.venv/Scripts/python -m pytest backend/tests -q
+npm --prefix frontend test
+npm --prefix frontend run build
+npm --prefix frontend run test:e2e         # önce build; ilk sefer frontend içinde: npx playwright install chromium
+```
+
+- Ayar örnekleri `.env.example` ve `frontend/.env.example` içindedir. `DATABASE_URL` tanımlı değilse yerel SQLite kullanılır.
+- Gerçek anahtar ve şifreler depoya veya bu nota yazılmaz.
+- Canlı yayın: `CANLI_YAYIN_REHBERI.md`.
+
+## Çalışma kuralları
+- Her iş güncel `main`'den ayrı dalda ve PR ile yapılır; `main`'e doğrudan push, force push ve `git add -A` yok.
+- PR yalnızca Arda sohbette `merge <numara>` yazınca birleştirilir; dal silinmez.
+- Canlı ortam değişkenlerine, anahtarlara ve gerçek broker'a dokunulmaz.
