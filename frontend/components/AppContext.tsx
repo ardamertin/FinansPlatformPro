@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, Info, XCircle, X } from "lucide-react";
 import {
-  api, ApiError, errorMessage, FALLBACK_APP_NAME, setAuthToken, setUnauthorizedHandler, type AppConfig, type Portfolio, type User,
+  api, ApiError, errorMessage, FALLBACK_APP_NAME, setAuthToken, setConnectivityHandler, setUnauthorizedHandler, type AppConfig, type Portfolio, type User,
 } from "@/lib/api";
 import { clearCache, readCache, writeCache } from "@/lib/cache";
 import { primeMemberAvatar } from "@/lib/memberAvatars";
@@ -38,6 +38,10 @@ interface AppState {
   skipAuthWait: () => void;
   user: User | null;
   portfolio: Portfolio | null;
+  /** Portföy önbellekten gösteriliyor (güncel yanıt henüz alınmadı). */
+  portfolioFromCache: boolean;
+  /** Gösterilen portföyün alındığı zaman (ms, epoch). */
+  portfolioSavedAt: number | null;
   portfolioVersion: number;
   login: (user: User, token?: string | null) => void;
   logout: () => void;
@@ -89,6 +93,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const skipAuthWait = useCallback(() => setAuthReady(true), []);
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
+  const [portfolioFromCache, setPortfolioFromCache] = useState(false);
+  const [portfolioSavedAt, setPortfolioSavedAt] = useState<number | null>(null);
   const [portfolioVersion, setPortfolioVersion] = useState(0);
   const [selected, setSelected] = useState<SelectedAsset>({ symbol: "THYAO.IS", name: "Türk Hava Yolları" });
   const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
@@ -220,6 +226,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const p = await api<Portfolio>(`/api/v1/users/${current.id}/portfolio`);
       writeCache("portfolio", p);
       setPortfolio(p);
+      setPortfolioFromCache(false);
+      setPortfolioSavedAt(Date.now());
       setUser(p.user);
       setPortfolioVersion((v) => v + 1);
     } catch (err) {
@@ -268,6 +276,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setUser(cached.value.user);
       userRef.current = cached.value.user;
       setPortfolio(cached.value);
+      setPortfolioFromCache(true);
+      setPortfolioSavedAt(Date.now() - cached.ageMs);
       setAuthReady(true);
     }
 
@@ -287,6 +297,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setUser(p.user);
         userRef.current = p.user;
         setPortfolio(p);
+        setPortfolioFromCache(false);
+        setPortfolioSavedAt(Date.now());
         writeCache("portfolio", p);
         setBackendOnline(true);
         setAuthNotice(null);
@@ -345,6 +357,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {}
   }, [user?.id, user?.username, user?.display_name, avatarId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Herhangi bir API yanıtı bağlantıyı doğrular; ağ hatası "Sunucuya ulaşılamıyor" durumuna geçirir.
+  useEffect(() => {
+    setConnectivityHandler(setBackendOnline);
+    return () => setConnectivityHandler(null);
+  }, []);
+
   // Üyelik duvarı 401 döndürürse (belirtecin süresi dolmuş) oturum kapatılır ve giriş ekranına dönülür.
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -363,13 +381,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppState>(
     () => ({
-      appName, config, backendOnline, authReady, authNotice, skipAuthWait, user, portfolio, portfolioVersion, login, logout, refreshPortfolio,
+      appName, config, backendOnline, authReady, authNotice, skipAuthWait, user, portfolio, portfolioFromCache, portfolioSavedAt, portfolioVersion, login, logout, refreshPortfolio,
       selected, selectAsset: setSelected, notify, displayCurrency: prefs.currency, setDisplayCurrency,
       theme: prefs.theme, setTheme, density: prefs.density, setDensity, avatarId, setAvatar,
       bio, setBio, watchlist, toggleWatchlist, isWatchlisted,
     }),
     [
-      appName, config, backendOnline, authReady, authNotice, skipAuthWait, user, portfolio, portfolioVersion, login, logout, refreshPortfolio,
+      appName, config, backendOnline, authReady, authNotice, skipAuthWait, user, portfolio, portfolioFromCache, portfolioSavedAt, portfolioVersion, login, logout, refreshPortfolio,
       selected, notify, prefs, setDisplayCurrency, setTheme, setDensity, avatarId, setAvatar,
       bio, setBio, watchlist, toggleWatchlist, isWatchlisted,
     ],

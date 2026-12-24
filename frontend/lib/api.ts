@@ -12,6 +12,12 @@ export function setAuthToken(token: string | null) {
 }
 
 /** Üyelik duvarı 401 döndürdüğünde (belirteç yok/süresi dolmuş) çağrılır — oturum kapatılır. */
+let onConnectivity: ((online: boolean) => void) | null = null;
+/** Sunucuya ulaşılıp ulaşılamadığını bildirir: ağ hatasında false, herhangi bir HTTP yanıtında true. */
+export function setConnectivityHandler(handler: ((online: boolean) => void) | null) {
+  onConnectivity = handler;
+}
+
 export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
@@ -39,8 +45,10 @@ export async function api<T>(path: string, init?: { method?: string; body?: Json
     });
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
+    onConnectivity?.(false);
     throw new ApiError("Sunucuya bağlanılamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin.", 0);
   }
+  onConnectivity?.(true);
   const data = await res.json().catch(() => null);
   if (res.status === 401 && authToken && res.headers.get("www-authenticate")) onUnauthorized?.();
   if (!res.ok) {
