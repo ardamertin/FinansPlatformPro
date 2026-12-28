@@ -4,7 +4,7 @@ Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam 
 `docs/DEVIR.md` 23.12.2026 tarihli önceki nottur; durum bilgisinde bu dosya geçerlidir.
 
 ## Projenin durumu
-- `main`: `fe48eb0` (#52 VaR iyileştirmesi birleşti). Açık iş: haftalık yön tahmini araştırması, dal `yon-tahmini-haftalik`.
+- `main`: `fe48eb0` (#52 VaR iyileştirmesi birleşti). Açık iş: haftalık yön tahmini araştırması, dal `yon-tahmini-haftalik` ([#53](https://github.com/ardamertin/FinansPlatformPro/pull/53)).
 - `main` üzerindeki son CI: arka uç testleri, ön yüz testleri ve derleme, Playwright duman testi yeşil. Üçü de birleştirme için zorunludur.
 - Engellemeyen `pip-audit` işi kırmızı; tek pakette tek açık bildiriyor: `pillow 13.0.0` (CVE-2026-137940), düzeltilmiş sürüm bildirmiyor. #36'daki incelemeye göre avatar kodu etkilenmiyor.
 - Ürün demo modunda (`TRADING_MODE=demo`): yalnızca `PaperBroker` var, gerçek para yok.
