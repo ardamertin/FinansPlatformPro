@@ -140,3 +140,31 @@ def test_explain_summary_uses_signal_strength_not_confidence(thyao):
     strength = int(res["confidence_pct"] + 0.5)
     assert res["summary"].startswith(f"Model {res['decision']} sinyali verdi; sinyal gücü {strength}/100 (olasılık değildir).")
     assert "güvenle" not in res["summary"] and "kararı üretti" not in res["summary"]
+
+
+# --------------------------------------------------------------------------- VaR: filtrelenmiş tarihsel simülasyon
+def _price_frame(returns) -> pd.DataFrame:
+    idx = pd.date_range(end="2026-12-10", periods=len(returns) + 1, freq="B")
+    return pd.DataFrame({"Close": 100 * np.exp(np.concatenate([[0.0], np.cumsum(returns)]))}, index=idx)
+
+
+def test_var_yon_beklentisinden_etkilenmez():
+    noise = np.random.default_rng(3).normal(0, 0.012, 400)
+    flat, rising = (ai_engine.forecast(_price_frame(noise + mu), seed=42) for mu in (0.0, 0.002))
+    assert rising["daily_drift"] > flat["daily_drift"]
+    assert rising["risk"]["var_95_pct"] == pytest.approx(flat["risk"]["var_95_pct"], rel=0.05)
+
+
+def test_var_oynaklik_artinca_buyur():
+    noise = np.random.default_rng(4).normal(0, 0.01, 400)
+    stressed = noise.copy()
+    stressed[-20:] *= 3
+    calm, stress = (ai_engine.forecast(_price_frame(r), seed=42)["risk"] for r in (noise, stressed))
+    assert stress["var_95_pct"] > 1.3 * calm["var_95_pct"]
+    assert stress["cvar_95_pct"] >= stress["var_95_pct"]
+
+
+def test_var_sabit_fiyatta_sifir_ve_en_kisa_gecmiste_calisir():
+    assert ai_engine.forecast(_price_frame(np.zeros(80)), seed=42)["risk"]["var_95_pct"] == 0
+    short = _price_frame(np.random.default_rng(5).normal(0, 0.01, 59))
+    assert ai_engine.forecast(short, seed=42)["risk"]["var_95_pct"] > 0

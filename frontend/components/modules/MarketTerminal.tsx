@@ -381,7 +381,7 @@ function RiskPanel({ symbol, chart }: { symbol: string; chart: ChartData | null 
             <span className="flex items-center gap-1"><span className="h-0.5 w-3 bg-emerald" /> Medyan senaryo</span>
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Stat label="VaR %95" value={pct(data.risk.var_95_pct)} tone="text-red-400" hint="%95 güven düzeyinde ufuk sonunda beklenen en kötü kayıp" />
+            <Stat label="VaR %95" value={pct(data.risk.var_95_pct)} tone="text-red-400" hint="%95 güven düzeyinde ufuk sonunda beklenen en kötü kayıp. Yön beklentisi içermeyen ayrı bir risk simülasyonundan hesaplanır; risk konisinin alt bandından farklı olabilir." />
             <Stat label="CVaR %95" value={pct(data.risk.cvar_95_pct)} tone="text-red-400" hint="En kötü %5'lik senaryoların ortalama kaybı" />
             <Stat label="Yükselişli Senaryolar" value={pct(data.probability_up_pct, 1)} tone="text-emerald-400" hint={`${upScenarioText(data.probability_up_pct)}; olasılık tahmini değildir`} />
             <Stat label="Beklenen Fiyat" value={price(data.expected_price)} hint={`Medyan getiri ${pct(data.expected_return_pct, 2, true)}`} />

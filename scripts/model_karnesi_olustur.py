@@ -132,6 +132,8 @@ def var_notes(var: dict) -> list[str]:
         f"hesaplandı; ihlal, gerçekleşen {h} günlük getirinin −VaR'ın altında kalmasıdır. Değerlendirme günleri {h} gün "
         f"arayla seçildi: pencereler çakışmaz (çakışma ihlalleri yapay olarak kümeler). Bu yüzden gözlem sayısı küçüktür "
         f"({_thousands(n)} gözlem); ayrıca örnek seyreltmesi yapılmadı.",
+        "VaR yöntemi (filtrelenmiş tarihsel simülasyon, sıfır sürüklenme) bu dönemden önceki veriyle seçildi; bu dönem "
+        "seçimde kullanılmadı.",
         "%99 VaR ürün ekranında gösterilmez; modelin aynı simülasyon dağılımının %1'lik dilimidir. Tabanlar aynı günlerde "
         "hesaplandı: tarihsel simülasyon (son 250 gün) ve RiskMetrics EWMA (λ=0,94, normal dağılım). Karar Kupiec testine "
         "göredir: p ≥ 0,05 ise 'Hedefe uygun'.",
