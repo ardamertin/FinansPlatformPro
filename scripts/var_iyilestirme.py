@@ -19,7 +19,9 @@ Kullanım (proje kökünden, sırayla):
     python -m scripts.var_iyilestirme veri         # anlık görüntü + mevcut durum (kilitli dönem çıktısı gösterilmez)
     python -m scripts.var_iyilestirme gelistirme   # mevcut durum + 10 aday, seçim
     python -m scripts.var_iyilestirme kilitli      # seçilen aday, tek sefer
-Çıktı: reports/var_iyilestirme/
+    python -m scripts.var_iyilestirme karne        # ürüne uygulandıktan sonra: aynı görüntüyle var_dogruluk özeti
+Çıktı: reports/var_iyilestirme/ (karne: reports/). Sonuçlar: docs/VAR_IYILESTIRME.md.
+Ölçümler 28.12.2026'da `forecast` değişmeden yapıldı; değişiklikten sonra "model" satırı yeni yöntemi gösterir.
 """
 from __future__ import annotations
 
@@ -291,12 +293,30 @@ def phase_data(out: Path) -> None:
               f"{dev.min() * 100:7.1f}% / {dev.max() * 100:6.1f}%")
     print("Atlanan:", skipped or "yok")
     # Mevcut durum: var_dogruluk.py'nin kendi akışı, aynı anlık görüntüyle. Kilitli dönemi ölçtüğü için sonucu yazdırılmaz.
-    saved = _load(out)[0]
-    per_asset, grp, skip, unfinished = vd.collect(saved.__getitem__, simulations=settings.monte_carlo_simulations)
-    summary = vd.summary_json(per_asset, grp, skip, date.today().isoformat(), vd.HORIZON_DAYS,
-                              settings.monte_carlo_simulations, unfinished)
-    _write(out / "mevcut_durum_kilitli_donem.json", summary)
+    _write(out / "mevcut_durum_kilitli_donem.json", product_summary(out))
     print("Mevcut durum kaydedildi: mevcut_durum_kilitli_donem.json (yöntem seçilene kadar açılmaz)")
+
+
+def product_summary(out: Path) -> dict:
+    """`var_dogruluk.py`nin kendi ölçümü, indirme yerine anlık görüntüyle."""
+    frames, _ = _load(out)
+    simulations = settings.monte_carlo_simulations
+    per_asset, groups, skipped, unfinished = vd.collect(frames.__getitem__, simulations=simulations)
+    skipped = [(s, "veri alınamadı" if s not in frames else r) for s, r in skipped]
+    return vd.summary_json(per_asset, groups, skipped, date.today().isoformat(), vd.HORIZON_DAYS, simulations, unfinished)
+
+
+def phase_scorecard(out: Path) -> None:
+    summary = product_summary(out)
+    locked = json.loads((out / "kilitli.json").read_text(encoding="utf-8"))
+    for lvl, methods in summary["overall"].items():
+        measured = locked["scores"][locked["selected"]]["levels"][lvl]
+        if methods["model"]["violations"] != measured["violations"]:
+            raise SystemExit(f"%{lvl}: üründeki yöntem kilitli testte ölçülenle aynı değil.")
+    path = out.parent / f"var_dogruluk_{summary['generated_at']}.json"
+    _write(path, summary)
+    path.with_suffix(".md").write_text(vd.render_markdown(summary), encoding="utf-8")
+    print(f"Ürün, kilitli testte ölçülen yöntemle birebir aynı ihlalleri verdi. Özet: {path}")
 
 
 def phase_development(out: Path) -> None:
@@ -329,13 +349,14 @@ def phase_locked(out: Path) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Monte Carlo VaR iyileştirme araştırması (geliştirme / kilitli test).")
-    parser.add_argument("asama", choices=["veri", "gelistirme", "kilitli"])
+    parser.add_argument("asama", choices=["veri", "gelistirme", "kilitli", "karne"])
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     args.out.mkdir(parents=True, exist_ok=True)
-    {"veri": phase_data, "gelistirme": phase_development, "kilitli": phase_locked}[args.asama](args.out)
+    phases = {"veri": phase_data, "gelistirme": phase_development, "kilitli": phase_locked, "karne": phase_scorecard}
+    phases[args.asama](args.out)
     return 0
 
 

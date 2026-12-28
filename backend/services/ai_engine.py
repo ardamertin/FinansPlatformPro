@@ -11,6 +11,8 @@ import pandas as pd
 from backend.core.config import DISCLAIMER, settings
 
 TRADING_DAYS = 252
+VAR_EWMA_LAMBDA = 0.97
+VAR_EWMA_SEED_DAYS = 30
 
 
 class AIEngineError(Exception):
@@ -112,6 +114,29 @@ def _holt_trend(series: np.ndarray, alpha: float = 0.3, beta: float = 0.1) -> fl
     return float(trend)
 
 
+def risk_terminal_returns(returns: np.ndarray, horizon: int, simulations: int, seed: int | None = None) -> np.ndarray:
+    """VaR/CVaR için ufuk sonu basit getirileri: filtrelenmiş tarihsel simülasyon, sıfır sürüklenme.
+
+    Geçmiş günlük getiriler o günün EWMA oynaklığına bölünür; bu şoklar yeniden örneklenir ve oynaklık senaryo boyunca
+    güncellenir. Yöntem ve λ kilitli testten önce seçildi (docs/VAR_IYILESTIRME.md); değiştirilirse yeniden ölçülmelidir.
+    """
+    lam = VAR_EWMA_LAMBDA
+    var = float(np.mean(returns[:VAR_EWMA_SEED_DAYS] ** 2))
+    shocks = []
+    for r in returns[VAR_EWMA_SEED_DAYS:]:
+        shocks.append(r / math.sqrt(max(var, 1e-12)))
+        var = lam * var + (1 - lam) * r * r
+    shocks = np.array(shocks)
+    draws = np.random.default_rng(seed).choice(shocks - shocks.mean(), size=(simulations, horizon))
+    variances = np.full(simulations, var)
+    total = np.zeros(simulations)
+    for i in range(horizon):
+        step = np.sqrt(variances) * draws[:, i]
+        total += step
+        variances = lam * variances + (1 - lam) * step ** 2
+    return np.exp(total) - 1
+
+
 def forecast(
     df: pd.DataFrame,
     horizon: int = 30,
@@ -154,9 +179,10 @@ def forecast(
     trend_line = [{"time": t, "value": _round(last_price * math.exp(drift * (i + 1)), 6)} for i, t in enumerate(times)]
 
     terminal_ret = paths[:, -1] / last_price - 1
-    q5 = float(np.percentile(terminal_ret, 5))
+    risk_ret = risk_terminal_returns(returns, horizon, simulations, seed)
+    q5 = float(np.percentile(risk_ret, 5))
     var95 = max(0.0, -q5)
-    tail = terminal_ret[terminal_ret <= q5]
+    tail = risk_ret[risk_ret <= q5]
     cvar95 = max(0.0, -float(tail.mean())) if tail.size else var95
     daily_var95 = max(0.0, -float(np.percentile(returns[-250:], 5)))
     expected_ret = float(np.median(terminal_ret))

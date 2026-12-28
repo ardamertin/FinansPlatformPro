@@ -105,3 +105,11 @@ def test_paralel_calisma_sonucu_degistirmez():
     two = vi.evaluate_frames(frames, vi.development_start, ["student_t_sifir"], 100, workers=2)
     for symbol in frames:
         pd.testing.assert_frame_equal(one[symbol], two[symbol])
+
+
+def test_urundeki_var_kilitli_testte_olculen_yontemle_ayni():
+    from backend.services import ai_engine
+
+    df = make_df(500)
+    risk = ai_engine.forecast(df, horizon=30, simulations=1000, seed=vd.MODEL_SEED)["risk"]
+    assert risk["var_95_pct"] == pytest.approx(100 * vi.candidate_var(df, "fhs97_sifir", 0.0, 30, 1000)[95], abs=1e-4)

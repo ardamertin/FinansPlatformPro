@@ -3,11 +3,11 @@
 Ürünün Monte Carlo risk konisindeki VaR'ını (`ai_engine.forecast` → `risk.var_95_pct`) walk-forward geriye dönük
 test eder:
 - Model üründeki gibi çağrılır: son 2 yıllık pencere, `settings.monte_carlo_simulations` senaryo, tohum 42,
-  ufuk üründeki varsayılan 30 gün. Getiri varsayımı modelindir: sürüklenme + son 120 günün oynaklığı,
-  Student-t (df=5) şoklar; VaR = ufuk sonu basit getirinin %5'lik diliminin eksi işaretlisi.
-- %99 düzeyi ürün tarafından gösterilmez; aynı simülasyon dağılımının %1'lik dilimidir. Dağılım, modelin döndürdüğü
-  `daily_drift` ve `daily_volatility` ile modeldeki tohum ve şok tanımından yeniden üretilir; yeniden üretilen %95
-  VaR modelinkiyle tutmazsa betik durur (model değişmişse sessizce yanlış ölçmez).
+  ufuk üründeki varsayılan 30 gün. Risk dağılımı modelindir (`ai_engine.risk_terminal_returns`: filtrelenmiş tarihsel
+  simülasyon, sıfır sürüklenme); VaR = ufuk sonu basit getirinin %5'lik diliminin eksi işaretlisi.
+- %99 düzeyi ürün tarafından gösterilmez; aynı simülasyon dağılımının %1'lik dilimidir. Dağılım aynı
+  fonksiyon ve tohumla yeniden üretilir; yeniden üretilen %95 VaR modelinkiyle tutmazsa betik durur (model
+  değişmişse sessizce yanlış ölçmez).
 - İhlal: gerçekleşen ufuk getirisi (kapanış(t) → kapanış(t+ufuk)) < −VaR.
 - Ufuk 1 günden uzun olduğundan değerlendirme günleri ufuk kadar aralıklıdır: pencereler çakışmaz
   (çakışan pencereler ihlalleri yapay olarak kümeler, bağımsızlık testini bozar).
@@ -74,10 +74,8 @@ CLUSTERED = "İhlaller kümeleniyor"
 def model_var(window: pd.DataFrame, horizon: int, simulations: int, seed: int = MODEL_SEED) -> tuple[dict[int, float], float]:
     """Ürün modelinin VaR'ı (oran) seviye → değer; ikinci değer yeniden üretim farkıdır (|%95 yeniden − model|)."""
     res = ai_engine.forecast(window, horizon=horizon, simulations=simulations, seed=seed)
-    drift, sigma = float(res["daily_drift"]), float(res["daily_volatility"])
-    rng = np.random.default_rng(seed)  # forecast ile aynı tohum ve aynı çekiliş sırası
-    shocks = rng.standard_t(5, size=(simulations, horizon)) / math.sqrt(5 / 3)
-    terminal = np.exp(np.sum(drift + sigma * shocks, axis=1)) - 1
+    returns = np.diff(np.log(window["Close"].astype(float).to_numpy()))
+    terminal = ai_engine.risk_terminal_returns(returns, horizon, simulations, seed)
     out = {lvl: max(0.0, -float(np.percentile(terminal, 100 - lvl))) for lvl in LEVELS}
     diff = abs(out[95] - res["risk"]["var_95_pct"] / 100)
     if diff > REPRO_TOLERANCE:
@@ -303,7 +301,7 @@ def render_markdown(summary: dict) -> str:
         f"- Model üründeki gibi çağrıldı: `ai_engine.forecast(son {FORECAST_WINDOW_YEARS} yıl, horizon={h}, "
         f"simulations={summary['simulations']}, seed={summary['seed']})`. Model değiştirilmedi. %95 VaR modelin kendi "
         "çıktısıdır; %99 VaR ürün tarafından gösterilmez, aynı simülasyon dağılımının %1'lik dilimidir (dağılım, modelin "
-        "döndürdüğü sürüklenme ve oynaklıkla yeniden üretildi; %95'te modelle en büyük fark "
+        "risk simülasyonuyla yeniden üretildi; %95'te modelle en büyük fark "
         f"{summary['reproduction_max_diff_pct']} yüzde puan).",
         f"- **Walk-forward:** her değerlendirme gününde yalnızca o güne kadarki veri kullanıldı. İhlal = gerçekleşen {h} günlük "
         "getiri < −VaR.",

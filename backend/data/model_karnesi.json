@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-14",
+  "generated_at": "2026-12-28",
   "data_period": {
     "start": "2024-12-12",
-    "end": "2026-12-14"
+    "end": "2026-12-18"
   },
   "direction_models": [
     {
@@ -56,22 +56,22 @@
     {
       "confidence_pct": 95,
       "expected_violation_pct": 5.0,
-      "observed_violation_pct": 10.83,
+      "observed_violation_pct": 5.42,
       "observations": 480,
-      "kupiec_p": 0.0,
-      "baseline_historical_violation_pct": 8.54,
-      "baseline_ewma_violation_pct": 7.29,
-      "verdict": "Riski olduğundan az gösteriyor"
+      "kupiec_p": 0.6792,
+      "baseline_historical_violation_pct": 8.33,
+      "baseline_ewma_violation_pct": 6.88,
+      "verdict": "Hedefe uygun"
     },
     {
       "confidence_pct": 99,
       "expected_violation_pct": 1.0,
-      "observed_violation_pct": 4.38,
+      "observed_violation_pct": 1.46,
       "observations": 480,
-      "kupiec_p": 0.0,
-      "baseline_historical_violation_pct": 6.04,
-      "baseline_ewma_violation_pct": 4.58,
-      "verdict": "Riski olduğundan az gösteriyor"
+      "kupiec_p": 0.3448,
+      "baseline_historical_violation_pct": 5.21,
+      "baseline_ewma_violation_pct": 2.71,
+      "verdict": "Hedefe uygun"
     }
   ],
   "notes": [
@@ -84,9 +84,10 @@
     "Fiyatlar temettüye göre düzeltilmemiştir: al-tut getirisi temettüleri içermez. Bu, karşılaştırmayı stratejiler lehine çarpıtabilir.",
     "Haber duygusu etkeni geçmişe dönük ölçülemediği için AL/SAT sinyal modeli haber etkeni olmadan ölçüldü.",
     "Risk (VaR): ürünün Monte Carlo modelinin 30 günlük VaR'ı her değerlendirme gününde yalnızca o güne kadarki veriyle hesaplandı; ihlal, gerçekleşen 30 günlük getirinin −VaR'ın altında kalmasıdır. Değerlendirme günleri 30 gün arayla seçildi: pencereler çakışmaz (çakışma ihlalleri yapay olarak kümeler). Bu yüzden gözlem sayısı küçüktür (480 gözlem); ayrıca örnek seyreltmesi yapılmadı.",
+    "VaR yöntemi (filtrelenmiş tarihsel simülasyon, sıfır sürüklenme) bu dönemden önceki veriyle seçildi; bu dönem seçimde kullanılmadı.",
     "%99 VaR ürün ekranında gösterilmez; modelin aynı simülasyon dağılımının %1'lik dilimidir. Tabanlar aynı günlerde hesaplandı: tarihsel simülasyon (son 250 gün) ve RiskMetrics EWMA (λ=0,94, normal dağılım). Karar Kupiec testine göredir: p ≥ 0,05 ise 'Hedefe uygun'.",
     "VaR testlerinde varlıklar havuzlandı. Ortak piyasa şokları ihlalleri varlıklar arasında ilişkilendirdiğinden p-değerleri olduğundan küçük (sonuç olduğundan kesin) görünebilir.",
-    "%95 VaR'da modelin gruplara göre ihlal oranı (beklenen %5): ABD %9,5 (304 gözlem), BIST %5,0 (80 gözlem), Kripto %19,8 (96 gözlem). Küçük gruplarda gözlem azdır; grup sonuçları tek başına bulgu sayılmamalıdır.",
+    "%95 VaR'da modelin gruplara göre ihlal oranı (beklenen %5): ABD %3,6 (304 gözlem), BIST %2,5 (80 gözlem), Kripto %13,5 (96 gözlem). Küçük gruplarda gözlem azdır; grup sonuçları tek başına bulgu sayılmamalıdır.",
     "Geçmiş veride ölçülen isabet geleceği garanti etmez. Bu karne yatırım tavsiyesi değildir."
   ]
 }

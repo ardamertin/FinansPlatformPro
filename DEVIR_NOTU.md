@@ -1,17 +1,18 @@
-# Devir Notu (24.12.2026)
+# Devir Notu (28.12.2026)
 
 Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam listesi `docs/YOL_HARITASI.md` içindedir.
 `docs/DEVIR.md` 23.12.2026 tarihli önceki nottur; durum bilgisinde bu dosya geçerlidir.
 
 ## Projenin durumu
-- `main`: `5746dbc`. #47'ye kadar bütün PR'lar birleşti; bu not hazırlanırken açık PR yoktu.
-- `main` üzerindeki son CI: arka uç testleri, ön yüz testleri ve derleme, Playwright duman testi yeşil.
+- `main`: `72d3e77`. #50'ye kadar bütün PR'lar birleşti. Açık iş: VaR iyileştirmesi, dal `var-iyilestirme` (PR_YERI).
+- `main` üzerindeki son CI: arka uç testleri, ön yüz testleri ve derleme, Playwright duman testi yeşil. Üçü de birleştirme için zorunludur.
 - Engellemeyen `pip-audit` işi kırmızı; tek pakette tek açık bildiriyor: `pillow 13.0.0` (CVE-2026-137940), düzeltilmiş sürüm bildirmiyor. #36'daki incelemeye göre avatar kodu etkilenmiyor.
 - Ürün demo modunda (`TRADING_MODE=demo`): yalnızca `PaperBroker` var, gerçek para yok.
 
 ## Yapılanlar
 - Broker arayüzü, risk motoru, otomasyon seviyeleri, emir denetim kaydı ve İşlem Merkezi (aşama 1–2).
 - Strateji motoru, backtest, Model Karnesi ve VaR doğruluk ölçümü (aşama 3).
+- VaR iyileştirmesi (`var-iyilestirme`, birleşmedi): filtrelenmiş tarihsel simülasyon; kilitli son 2 yılda %95 ihlal %8,54 → %5,42, %99 ihlal %3,33 → %1,46. Kriptoda düzelme yok (96 gözlemde 11 → 13 ihlal). Ayrıntı: `docs/VAR_IYILESTIRME.md`.
 - Risk kontrolü bakiye kilidinin içinde (#45); onay bekleyen emir yalnızca bir kez işlenir (#46).
 - "Portföyüm ve BIST 100" getiri grafiği (#47).
 - Güvenlik ve dayanıklılık: IP hız sınırı, şifre değişince eski oturumların kapanması, veri hatalarında geri çekilme, kalıcı son fiyat, portföy gizliliği.
@@ -28,7 +29,7 @@ Küçük işler:
 - Düzeltilmiş Pillow çıkınca `backend/requirements.txt` yükseltilecek.
 - Ön yüz CSP'si yalnızca rapor modunda; zorlamaya geçiş Arda'nın onayını ister.
 - Backtest komisyon/kayma değerleri ön yüzde elle yansıtılıyor (`frontend/lib/backtest.ts` içindeki TODO).
-- Duman testi zorunlu olacaksa Arda'nın GitHub dal korumasına eklemesi gerekir.
+- Kripto VaR'ı hâlâ riski az gösteriyor. Son 2 yıl artık kullanıldı: yeni bir yöntem denenirse kanıt için yeni dönem verisi gerekir.
 
 ## `main` dışında duran yerel işler
 İlk iki satır 24.12.2026'da GitHub'a yedeklendi, diğerleri yalnızca yerelde; Arda karar verene kadar hiçbiri silinmemeli.
