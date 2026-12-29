@@ -1,10 +1,10 @@
-# Devir Notu (28.12.2026)
+# Devir Notu (29.12.2026)
 
 Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam listesi `docs/YOL_HARITASI.md` içindedir.
 `docs/DEVIR.md` 23.12.2026 tarihli önceki nottur; durum bilgisinde bu dosya geçerlidir.
 
 ## Projenin durumu
-- `main`: `72d3e77`. #50'ye kadar bütün PR'lar birleşti. Açık iş: VaR iyileştirmesi, dal `var-iyilestirme` ([#52](https://github.com/ardamertin/FinansPlatformPro/pull/52)).
+- `main`: `fe48eb0` (#52 VaR iyileştirmesi birleşti). Açık iş: haftalık yön tahmini araştırması, dal `yon-tahmini-haftalik` ([#53](https://github.com/ardamertin/FinansPlatformPro/pull/53)).
 - `main` üzerindeki son CI: arka uç testleri, ön yüz testleri ve derleme, Playwright duman testi yeşil. Üçü de birleştirme için zorunludur.
 - Engellemeyen `pip-audit` işi kırmızı; tek pakette tek açık bildiriyor: `pillow 13.0.0` (CVE-2026-137940), düzeltilmiş sürüm bildirmiyor. #36'daki incelemeye göre avatar kodu etkilenmiyor.
 - Ürün demo modunda (`TRADING_MODE=demo`): yalnızca `PaperBroker` var, gerçek para yok.
@@ -12,14 +12,17 @@ Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam 
 ## Yapılanlar
 - Broker arayüzü, risk motoru, otomasyon seviyeleri, emir denetim kaydı ve İşlem Merkezi (aşama 1–2).
 - Strateji motoru, backtest, Model Karnesi ve VaR doğruluk ölçümü (aşama 3).
-- VaR iyileştirmesi (`var-iyilestirme`, birleşmedi): filtrelenmiş tarihsel simülasyon; kilitli son 2 yılda %95 ihlal %8,54 → %5,42, %99 ihlal %3,33 → %1,46. Kriptoda düzelme yok (96 gözlemde 11 → 13 ihlal). Ayrıntı: `docs/VAR_IYILESTIRME.md`.
+- VaR iyileştirmesi (#52, birleşti): filtrelenmiş tarihsel simülasyon; kilitli son 2 yılda %95 ihlal %8,54 → %5,42, %99 ihlal %3,33 → %1,46. Kriptoda düzelme yok (96 gözlemde 11 → 13 ihlal). Ayrıntı: `docs/VAR_IYILESTIRME.md`.
 - Risk kontrolü bakiye kilidinin içinde (#45); onay bekleyen emir yalnızca bir kez işlenir (#46).
 - "Portföyüm ve BIST 100" getiri grafiği (#47).
 - Güvenlik ve dayanıklılık: IP hız sınırı, şifre değişince eski oturumların kapanması, veri hatalarında geri çekilme, kalıcı son fiyat, portföy gizliliği.
 - Temalar, avatarlar, profil sayfası, mobil sekmeler; CI'da PostgreSQL kilit testleri ve duman testi.
 
+- Haftalık yön tahmini (`yon-tahmini-haftalik`): 4 aday, kilitli test başarısız (dengeli isabet %50,4; al-tut'un gerisinde). Ayrıntı: `docs/YON_TAHMINI.md`.
+
 ## Kalanlar
 Sırayı Arda belirler:
+- Sanal al-sat botu için canlı kripto akışı: bulut çalışma ortamında `api.exchange.coinbase.com`, `ws-feed.exchange.coinbase.com`, `api.btcturk.com`, `ws-feed-pro.btcturk.com` izinli olmalı (şu an engelli; `api.binance.com` 451 döndürüyor). Günlük veri (yfinance) 29.12.2026'da erişilebiliyordu.
 - Aşama 4: sanal parayla otomatik işlem ve izleme (yalnızca `PaperBroker`).
 - Aşama 5: günlük zarar sınırına açık pozisyon zararını katmak; gerçek broker adaptörü. Her madde Arda'nın onayını ister.
 - Aşama 6: `next@16` yükseltmesi (kırıcı ana sürüm).
