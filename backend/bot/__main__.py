@@ -20,10 +20,12 @@ def main(argv: list[str] | None = None) -> int:
             bot.run()
         except KeyboardInterrupt:
             print("Bot durduruldu.")
-    elif command in ("durdur", "devam"):
-        stopped = bot.portfolio.set_global_kill_switch(command == "durdur")
-        print("Acil durdurma AÇIK: yeni emir verilmez, açık pozisyonlar kapatılmaz." if stopped
-              else "Acil durdurma kapalı: bot emir verebilir.")
+    elif command == "durdur":
+        bot.portfolio.set_global_kill_switch(True)
+        print("Acil durdurma AÇIK: yeni emir verilmez, açık pozisyonlar kapatılmaz (zarar-kes de çalışmaz).")
+    elif command == "devam":
+        bot.resume()
+        print("Acil durdurma kapalı: bot emir verebilir.")
     else:
         bot.refresh_all()
         print(f"Acil durdurma: {'AÇIK' if bot.portfolio.global_kill_switch() else 'kapalı'}")

@@ -8,6 +8,11 @@ kendi veritabanı ve herkese açık Binance piyasa verisi (API anahtarı gerekme
 - Emirler `OrderService` → risk motoru → `order_audit` → `PaperBroker` yolundan geçer (`RISK_*` sınırları geçerli).
 - Alış en iyi satış, satış en iyi alış fiyatından; üstüne kayma %0,05 ve komisyon %0,1 (tek yön, varsayım).
 - Sembol başına en fazla bir pozisyon; açığa satış yok. Mum başına en fazla 3 emir denemesi.
+- **Zarar-kes:** her yoklamada (mum beklenmez) pozisyonun satış değeri maliyetin %5 altına inerse satılır.
+  Strateji sinyali AL dışına dönene kadar o sembol yeniden alınmaz.
+- **Toplam zarar sınırı:** gerçekleşen + açık zarar 200 USDT'ye ulaşırsa pozisyonlar satılır ve acil durdurma
+  açılır. `devam` sınırı o andaki K/Z'den yeniden başlatır. Satış başarısızsa 60 sn sonra yeniden denenir;
+  o sırada yeni alış yapılmaz.
 
 **Kâr beklemeyin.** Bu stratejilerin al-ve-tut'u geçtiği gösterilmedi. Fiyat sabitken bir al-sat turu
 maliyetler yüzünden yaklaşık %0,3 kaybettirir. Bot, bunu canlı veriyle ölçmek içindir.
@@ -16,7 +21,7 @@ maliyetler yüzünden yaklaşık %0,3 kaybettirir. Bot, bunu canlı veriyle öl�
 ```bash
 python -m backend.bot              # çalıştır
 python -m backend.bot durum        # K/Z, al-ve-tut karşılaştırması, acil durdurma
-python -m backend.bot durdur       # acil durdurma: yeni emir yok; açık pozisyonlar KAPATILMAZ
+python -m backend.bot durdur       # acil durdurma: yeni emir yok; açık pozisyonlar KAPATILMAZ, zarar-kes çalışmaz
 python -m backend.bot devam
 ```
 Komutlar, botla aynı klasörde ve aynı ortam değişkenleriyle çalıştırılmalıdır.
@@ -28,6 +33,8 @@ Komutlar, botla aynı klasörde ve aynı ortam değişkenleriyle çalıştırıl
 | `BOT_STRATEGY` | `ema_bollinger` (sma200_trend, rsi_reversion) |
 | `BOT_ORDER_USD` | `1000` |
 | `BOT_FEE_PCT` / `BOT_SLIPPAGE_PCT` | `0.001` / `0.0005` (oran; 0.001 = %0,1) |
+| `BOT_STOP_LOSS_PCT` | `0.05` (oran; `0` kapatır) |
+| `BOT_MAX_LOSS_USD` | `200` (`0` kapatır) |
 | `BOT_POLL_SECONDS` | `5` |
 | `BOT_DATABASE_URL` | `sqlite:///sanal_bot.db` (`DATABASE_URL` bilerek okunmaz) |
 | `BOT_LOG`, `BOT_STATE` | `sanal_bot.jsonl`, `sanal_bot_durum.json` |
@@ -37,6 +44,7 @@ Komutlar, botla aynı klasörde ve aynı ortam değişkenleriyle çalıştırıl
 `sanal_bot.jsonl`, satır başına bir olay:
 - `emir`: alış/satış fiyatı, gerçekleşme fiyatı, komisyon, kayma, `quote_latency_ms`, `order_processing_ms`,
   `seconds_after_bar_close`.
+- `zarar_siniri`: sınır aşıldı, acil durdurma açıldı.
 - `mum`: sinyal, gerçekleşen ve açık K/Z (maliyet düşülmüş, USDT), al-ve-tut K/Z (aynı emir tutarı, aynı maliyet).
 - `hata`: ağ/veri hatası (bot en çok 5 dakikaya çıkan aralıklarla yeniden dener).
 
@@ -44,7 +52,9 @@ Komutlar, botla aynı klasörde ve aynı ortam değişkenleriyle çalıştırıl
 yoklama aralığında (5 sn) sorulur; milisaniye hızında işlem yapan bir sistem değildir.
 
 ## Sınırlar
-- Günlük zarar sınırı yalnızca **gerçekleşen** zararı sayar; açık pozisyon zararı botu durdurmaz. Zarar-kes yok.
+- Zarar-kes ve toplam sınır borsada bekleyen emir değildir: bot 5 saniyede bir bakar. Ani düşüşte, bot kapalıyken
+  veya veri alınamazken zarar eşiği aşabilir. Bu eşiklerin getiriyi artırdığı ölçülmedi.
+- Risk motorunun günlük zarar sınırı (`RISK_MAX_DAILY_LOSS_TRY`) yine yalnızca gerçekleşen zararı sayar.
 - USDT, USD sayılır; TL karşılığı `USDTTRY` kurundan hesaplanır.
 - Komisyon ve kayma fiyata gömülüdür; emir defteri derinliği modellenmez.
 - Gerçek Binance verisiyle henüz denenmedi (geliştirme ortamında adres engelliydi); testler sahte veriyle.

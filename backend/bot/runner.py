@@ -3,6 +3,9 @@
 Alış en iyi satış fiyatından, satış en iyi alış fiyatından gerçekleşir; kayma ve komisyon gerçekleşme fiyatına
 gömülür, bu yüzden portföyün kâr/zararı maliyetler düşülmüş hâlidir. Al-ve-tut karşılaştırması aynı maliyetle,
 botun ilk çalıştığı andaki fiyattan sembol başına bir emir tutarı alınmış gibi hesaplanır.
+
+Koruma (`guard`) her yoklamada çalışır: pozisyon başına zarar-kes ve açık pozisyon zararı dahil toplam zarar
+sınırı. Sınır aşılınca pozisyonlar risk motorundan geçen emirlerle satılır, sonra acil durdurma açılır.
 """
 from __future__ import annotations
 
@@ -30,6 +33,10 @@ PAIRS = {"BTC-USD": "BTCUSDT", "ETH-USD": "ETHUSDT", "SOL-USD": "SOLUSDT", "BNB-
 FX_PAIR = "USDTTRY"
 MAX_QUOTE_AGE_SECONDS = 10
 MAX_ATTEMPTS_PER_BAR = 3
+CLOSE_RETRY_SECONDS = 60          # başarısız koruma satışı her yoklamada yinelenmez
+STOPPED_OUT = "_zarar_kes"        # durum dosyası: sinyal AL dışına dönene kadar yeniden alınmayacak semboller
+LOSS_REFERENCE = "_zarar_referansi"
+LOSS_HALT = "_zarar_siniri"       # acil durdurmayı zarar sınırı açtı
 
 
 @dataclass(frozen=True)
@@ -42,6 +49,8 @@ class BotConfig:
     order_usd: Decimal = Decimal("1000")
     fee_pct: Decimal = Decimal("0.001")        # komisyon varsayımı %0,1 (tek yön)
     slippage_pct: Decimal = Decimal("0.0005")  # kayma varsayımı %0,05 (tek yön)
+    stop_loss_pct: Decimal = Decimal("0.05")   # pozisyon başına zarar-kes (oran, maliyetler dahil); 0 kapatır
+    max_loss_usd: Decimal = Decimal("200")     # gerçekleşen + açık toplam zarar sınırı (USDT); 0 kapatır
     poll_seconds: float = 5.0
     log_path: Path = Path("sanal_bot.jsonl")
     state_path: Path = Path("sanal_bot_durum.json")
@@ -57,6 +66,8 @@ class BotConfig:
             raise ValueError(f"Desteklenen stratejiler: {', '.join(STRATEGIES)}.")
         if self.order_usd <= 0 or self.poll_seconds < 1:
             raise ValueError("Emir tutarı pozitif, yoklama aralığı en az 1 saniye olmalıdır.")
+        if not 0 <= self.stop_loss_pct < 1 or self.max_loss_usd < 0:
+            raise ValueError("Zarar-kes oranı 0 ile 1 arasında, toplam zarar sınırı negatif olmayan bir sayı olmalıdır.")
 
     @classmethod
     def from_env(cls) -> "BotConfig":
@@ -69,6 +80,8 @@ class BotConfig:
             order_usd=Decimal(env.get("BOT_ORDER_USD", str(d.order_usd))),
             fee_pct=Decimal(env.get("BOT_FEE_PCT", str(d.fee_pct))),
             slippage_pct=Decimal(env.get("BOT_SLIPPAGE_PCT", str(d.slippage_pct))),
+            stop_loss_pct=Decimal(env.get("BOT_STOP_LOSS_PCT", str(d.stop_loss_pct))),
+            max_loss_usd=Decimal(env.get("BOT_MAX_LOSS_USD", str(d.max_loss_usd))),
             poll_seconds=float(env.get("BOT_POLL_SECONDS", d.poll_seconds)),
             log_path=Path(env.get("BOT_LOG", str(d.log_path))),
             state_path=Path(env.get("BOT_STATE", str(d.state_path))),
@@ -85,6 +98,8 @@ class SanalBot:
         self._done_bar: dict[str, object] = {}
         self._next_bar_at: dict[str, float] = {}
         self._attempts: dict[tuple[str, object], int] = {}
+        self._retry_close_at: dict[str, float] = {}
+        self._loss_breached = False
         self.portfolio = PortfolioService(config.database_url, self._price, self._fx)
         self.orders = OrderService(self.portfolio, PaperBroker(self.portfolio), limits or RiskLimits.from_settings())
         self.user_id = self._ensure_user()
@@ -141,23 +156,39 @@ class SanalBot:
 
     def _baseline(self, symbol: str) -> Decimal:
         """Al-ve-tut giriş fiyatı (maliyet dahil); ilk görülen fiyat kalıcı saklanır."""
-        path = self.config.state_path
-        state = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        state = self._state()
         if symbol not in state:
             state[symbol] = str(self._effective(self.quotes[symbol], SIDE_BUY))
-            path.write_text(json.dumps(state), encoding="utf-8")
+            self._save_state(**{symbol: state[symbol]})
         return Decimal(state[symbol])
+
+    def _state(self) -> dict:
+        path = self.config.state_path
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+    def _save_state(self, **values) -> None:
+        path = self.config.state_path
+        temp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+        temp.write_text(json.dumps({**self._state(), **values}), encoding="utf-8")
+        temp.replace(path)
+
+    def _realized(self, ledger: list[dict]) -> Decimal:
+        return sum((Decimal(str(t["realized_pnl"] or 0)) for t in ledger), Decimal(0))
+
+    def _holdings(self) -> list[dict]:
+        return self.portfolio.get_portfolio(self.user_id)["holdings"]
+
+    def _unrealized(self, holdings: list[dict]) -> Decimal:
+        """Fiyatı bilinen açık pozisyonların tasfiye değeri eksi maliyeti."""
+        return sum(((self._effective(self.quotes[h["symbol"]], SIDE_SELL) - Decimal(str(h["avg_cost"])))
+                    * Decimal(str(h["quantity"])) for h in holdings if h["symbol"] in self.quotes), Decimal(0))
 
     def summary(self) -> dict:
         """Gerçekleşen + açık pozisyon K/Z (maliyetler düşülmüş) ve al-ve-tut karşılığı, USD (USDT)."""
         ledger = self.portfolio.transactions(self.user_id, limit=1_000_000)
-        realized = sum((Decimal(str(t["realized_pnl"] or 0)) for t in ledger), Decimal(0))
-        unrealized = hold = Decimal(0)
-        for holding in self.portfolio.get_portfolio(self.user_id)["holdings"]:
-            symbol = holding["symbol"]
-            if symbol in self.quotes:
-                liquidation = self._effective(self.quotes[symbol], SIDE_SELL)
-                unrealized += (liquidation - Decimal(str(holding["avg_cost"]))) * Decimal(str(holding["quantity"]))
+        realized = self._realized(ledger)
+        unrealized = self._unrealized(self._holdings())
+        hold = Decimal(0)
         for symbol in self.config.symbols:
             if symbol in self.quotes:
                 entry = self._baseline(symbol)
@@ -167,6 +198,69 @@ class SanalBot:
                 "total_pnl_usd": float((realized + unrealized).quantize(cents)),
                 "buy_and_hold_pnl_usd": float(hold.quantize(cents)), "trades": len(ledger),
                 "unpriced_symbols": [s for s in self.config.symbols if s not in self.quotes]}
+
+    # ---------------------------------------------------------------- koruma
+    def _held(self) -> list[str]:
+        # BOT_SYMBOLS değişse bile eski açık pozisyon korumasız kalmaz.
+        return [s for s in PAIRS if self.portfolio.holding_quantity(self.user_id, s) > 0]
+
+    def guard(self) -> None:
+        """Zarar-kes ve toplam zarar sınırı. Acil durdurma açıkken hiçbir emir verilmez."""
+        if self.portfolio.global_kill_switch():
+            return
+        held = self._held()
+        for symbol in held:
+            try:
+                self._refresh(symbol)
+            except Exception as exc:
+                self.quotes.pop(symbol, None)
+                logger.warning("%s fiyatı alınamadı, koruma bu turda atlandı: %s", symbol, type(exc).__name__)
+        priced = [s for s in held if s in self.quotes]
+        if priced and self.config.stop_loss_pct:
+            costs = {h["symbol"]: Decimal(str(h["avg_cost"])) for h in self._holdings()}
+            for symbol in priced:
+                threshold = costs[symbol] * (1 - self.config.stop_loss_pct)
+                if self._effective(self.quotes[symbol], SIDE_SELL) <= threshold and self._close(symbol, "zarar_kes"):
+                    self._save_state(**{STOPPED_OUT: sorted({*self._state().get(STOPPED_OUT, []), symbol})})
+        self._check_total_loss()
+
+    def _check_total_loss(self) -> None:
+        self._loss_breached = False
+        if not self.config.max_loss_usd:
+            return
+        pnl = self._realized(self.portfolio.transactions(self.user_id, limit=1_000_000))
+        if self._held():
+            if not any(s in self.quotes for s in self._held()):
+                return
+            pnl += self._unrealized(self._holdings())
+        loss = Decimal(self._state().get(LOSS_REFERENCE, "0")) - pnl
+        if loss < self.config.max_loss_usd:
+            return
+        self._loss_breached = True  # tüm satışlar bitene kadar yeni alış yok
+        for symbol in self._held():
+            if symbol in self.quotes:
+                self._close(symbol, "zarar_siniri")
+        if not self._held():
+            self._save_state(**{LOSS_HALT: True})
+            self.portfolio.set_global_kill_switch(True)
+            self._log("zarar_siniri", loss_usd=round(float(loss), 2), limit_usd=float(self.config.max_loss_usd))
+
+    def _close(self, symbol: str, trigger: str) -> bool:
+        if time.time() < self._retry_close_at.get(symbol, 0):
+            return False
+        result = self._order(symbol, SIDE_SELL, trigger=trigger)
+        if result["status"] == "GERCEKLESTI":
+            self._retry_close_at.pop(symbol, None)
+            return True
+        self._retry_close_at[symbol] = time.time() + CLOSE_RETRY_SECONDS
+        return False
+
+    def resume(self) -> None:
+        """Acil durdurmayı kapatır; durdurmayı zarar sınırı açtıysa sınır bugünkü K/Z'den yeniden ölçülür."""
+        if self._state().get(LOSS_HALT):
+            pnl = self._realized(self.portfolio.transactions(self.user_id, limit=1_000_000))
+            self._save_state(**{LOSS_REFERENCE: str(pnl), LOSS_HALT: False})
+        self.portfolio.set_global_kill_switch(False)
 
     # ---------------------------------------------------------------- döngü
     def step(self, symbol: str) -> dict | None:
@@ -183,7 +277,12 @@ class SanalBot:
         held = self.portfolio.holding_quantity(self.user_id, symbol)
         result = None
         stopped = self.portfolio.global_kill_switch()
-        if not stopped and ((signal == SIDE_BUY and held == 0) or (signal == SIDE_SELL and held > 0)):
+        blocked = self._state().get(STOPPED_OUT, [])
+        if symbol in blocked and signal != SIDE_BUY:
+            self._save_state(**{STOPPED_OUT: [s for s in blocked if s != symbol]})
+            blocked = []
+        may_buy = symbol not in blocked and not self._loss_breached
+        if not stopped and ((signal == SIDE_BUY and held == 0 and may_buy) or (signal == SIDE_SELL and held > 0)):
             result = self._order(symbol, signal, bar)
             if result["status"] == "HATA":
                 attempts = self._attempts[(symbol, bar)] = self._attempts.get((symbol, bar), 0) + 1
@@ -196,13 +295,13 @@ class SanalBot:
         self._log("mum", symbol=symbol, bar_close=bar.isoformat(), signal=signal, stopped=stopped, **self.summary())
         return result
 
-    def _order(self, symbol: str, side: str, bar) -> dict:
+    def _order(self, symbol: str, side: str, bar=None, trigger: str = "sinyal") -> dict:
         quote = self.quotes[symbol]
         self._pending = (symbol, side)
         start = time.monotonic()
         try:
             result = self.orders.ai_order(
-                self.user_id, symbol, {"decision": side, "summary": f"Sanal bot: {self.config.strategy}, {self.config.interval} mum."},
+                self.user_id, symbol, {"decision": side, "summary": self._reason(trigger)},
                 amount=self.config.order_usd if side == SIDE_BUY else None,
             )
         finally:
@@ -211,17 +310,26 @@ class SanalBot:
         quantity = Decimal(str(fill.get("quantity", 0)))
         raw = quote.ask * (1 + self.config.slippage_pct) if side == SIDE_BUY else quote.bid * (1 - self.config.slippage_pct)
         self._log(
-            "emir", symbol=symbol, side=side, status=result["status"], message=result.get("message"), bar_close=bar.isoformat(),
+            "emir", symbol=symbol, side=side, status=result["status"], message=result.get("message"),
+            trigger=trigger, bar_close=bar.isoformat() if bar is not None else None,
             bid=float(quote.bid), ask=float(quote.ask), fill_price=fill.get("price"), quantity=float(quantity),
             fee_usd=round(float(quantity * raw * self.config.fee_pct), 4),
             slippage_usd=round(float(quantity * (quote.ask if side == SIDE_BUY else quote.bid) * self.config.slippage_pct), 4),
             quote_latency_ms=quote.latency_ms, order_processing_ms=round((time.monotonic() - start) * 1000, 1),
-            seconds_after_bar_close=round(quote.requested_at.timestamp() - bar.timestamp(), 1),
+            seconds_after_bar_close=None if bar is None else round(quote.requested_at.timestamp() - bar.timestamp(), 1),
         )
         return result
 
+    def _reason(self, trigger: str) -> str:
+        if trigger == "zarar_kes":
+            return "Sanal bot: pozisyon zarar-kes sınırına ulaştı."
+        if trigger == "zarar_siniri":
+            return "Sanal bot: toplam zarar sınırı aşıldı."
+        return f"Sanal bot: {self.config.strategy}, {self.config.interval} mum."
+
     def run_once(self) -> None:
         error = None
+        self.guard()  # koruma hata verirse bu turda yeni emir de verilmez
         for symbol in self.config.symbols:
             try:
                 self.step(symbol)
