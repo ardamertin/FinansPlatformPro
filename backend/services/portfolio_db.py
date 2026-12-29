@@ -82,6 +82,10 @@ def _parse_time(value: Any) -> datetime | None:
     moment = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
+STALE_ORDER_AGE = timedelta(minutes=10)
+STALE_ORDER_MESSAGE = ("Emir yarıda kaldı (sunucu kapanmış olabilir). "
+                       "Gerçekleşip gerçekleşmediğini işlem geçmişinizden kontrol edin.")
+
 
 def _now() -> datetime:
     return datetime.now(timezone.utc)
@@ -1347,6 +1351,31 @@ class PortfolioService:
             "updated_at": o.updated_at.isoformat() if o.updated_at else None,
         }
 
+    @staticmethod
+    def fill_order(session: Session, order_id: int) -> bool:
+        """Emri, para hareketiyle aynı transaction içinde 'gerçekleşti' yapar: ikisi birlikte kalıcı olur ya da
+        birlikte geri alınır. Emir artık 'işleniyor' değilse False döner; çağıran para hareketini iptal etmelidir."""
+        result = session.execute(
+            update(OrderAudit).where(OrderAudit.id == order_id, OrderAudit.status == "ISLENIYOR")
+            .values(status="GERCEKLESTI", result_message="Emir gerçekleşti.")
+            .execution_options(synchronize_session=False)
+        )
+        return result.rowcount == 1
+
+    def recover_stale_orders(self, user_id: int) -> int:
+        """Sunucu kapanması gibi nedenlerle 'işleniyor' durumunda kalan eski emirleri kapatır; para hareketi yapmaz."""
+        stale = (OrderAudit.user_id == user_id, OrderAudit.status == "ISLENIYOR",
+                 OrderAudit.updated_at < _now() - STALE_ORDER_AGE)
+        with self.SessionLocal() as session:
+            if session.scalar(select(OrderAudit.id).where(*stale).limit(1)) is None:
+                return 0
+        with self._write_tx(invalidate=False) as session:
+            result = session.execute(
+                update(OrderAudit).where(*stale).values(status="HATA", result_message=STALE_ORDER_MESSAGE)
+                .execution_options(synchronize_session=False)
+            )
+            return result.rowcount
+
     def get_order(self, user_id: int, order_id: int) -> dict[str, Any]:
         """Emir kaydı yalnızca sahibine döner; başkasının emri 'bulunamadı' olarak görünür."""
         with self.SessionLocal() as session:
@@ -1356,6 +1385,7 @@ class PortfolioService:
             return self._order_dict(row)
 
     def list_orders(self, user_id: int, limit: int = 50, status: str | None = None) -> list[dict[str, Any]]:
+        self.recover_stale_orders(user_id)
         with self.SessionLocal() as session:
             query = (select(OrderAudit).where(OrderAudit.user_id == user_id)
                      .order_by(OrderAudit.created_at.desc(), OrderAudit.id.desc()).limit(limit))

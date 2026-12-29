@@ -28,7 +28,7 @@ Sırayı Arda belirler:
 - Aşama 6: `next@16` yükseltmesi (kırıcı ana sürüm).
 
 Küçük işler:
-- Emir `ISLENIYOR` durumundayken sunucu kapanırsa kayıt o durumda kalır; toparlama yok.
+- `ISLENIYOR` durumunda kalan emir toparlaması: dal `emir-toparlama` (30.12.2026), PR açık. #55'ten bağımsız.
 - Düzeltilmiş Pillow çıkınca `backend/requirements.txt` yükseltilecek.
 - Ön yüz CSP'si yalnızca rapor modunda; zorlamaya geçiş Arda'nın onayını ister.
 - Backtest komisyon/kayma değerleri ön yüzde elle yansıtılıyor (`frontend/lib/backtest.ts` içindeki TODO).
