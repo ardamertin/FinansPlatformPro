@@ -22,3 +22,7 @@ node_modules/
 
 # Araştırma betiği çıktıları (scripts/toplu_backtest.py)
 reports/
+
+# Sanal bot çalışma dosyaları
+sanal_bot.jsonl
+sanal_bot_durum.json

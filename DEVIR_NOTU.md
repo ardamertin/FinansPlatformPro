@@ -48,6 +48,11 @@ Küçük işler:
 
 Yerel `main` dalları geridedir; işe başlamadan önce `git pull --ff-only` yapın.
 
+## Sanal kripto botu (29.12.2026)
+- Dal `sanal-kripto-botu`: `backend/bot/`, anlık Binance alış/satış fiyatı, maliyetli K/Z ve al-ve-tut kaydı, acil durdurma. Kurulum ve sınırlar: `docs/SANAL_BOT.md`.
+- Gerçek veriyle denenmedi: bulut ortamında `data-api.binance.vision` engelli. İzin verilmeli ya da bot sunucuda denenmeli.
+- Kalan: WebSocket akışı (şu an 5 sn yoklama), açık pozisyon zararında durma/zarar-kes, web arayüzünde izleme.
+
 ## Çalıştırma adımları
 Proje kökünden, Windows (CI: Python 3.12, Node 22):
 
