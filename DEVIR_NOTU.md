@@ -31,7 +31,7 @@ Küçük işler:
 - `ISLENIYOR` durumunda kalan emir toparlaması: dal `emir-toparlama` (30.12.2026), PR açık. #55'ten bağımsız.
 - Düzeltilmiş Pillow çıkınca `backend/requirements.txt` yükseltilecek.
 - Ön yüz CSP'si yalnızca rapor modunda; zorlamaya geçiş Arda'nın onayını ister.
-- Backtest komisyon/kayma değerleri ön yüzde elle yansıtılıyor (`frontend/lib/backtest.ts` içindeki TODO).
+- Backtest komisyon/kayma artık API yanıtından (`costs_pct`) okunuyor (dal `backtest-maliyet`, 30.12.2026).
 - Kripto VaR'ı hâlâ riski az gösteriyor. Son 2 yıl artık kullanıldı: yeni bir yöntem denenirse kanıt için yeni dönem verisi gerekir.
 
 ## `main` dışında duran yerel işler

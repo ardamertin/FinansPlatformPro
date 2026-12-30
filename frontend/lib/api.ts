@@ -481,6 +481,8 @@ export interface BacktestResponse {
   symbol: string;
   period: BacktestPeriod;
   periods_per_year: number;
+  /** Testte kullanılan tek yön maliyetler, yüzde (0.1 = %0,1). */
+  costs_pct: { commission: number; slippage: number };
   metrics: BacktestMetrics;
   trades: BacktestTrade[];
   equity_curve: { time: string; value: number }[];

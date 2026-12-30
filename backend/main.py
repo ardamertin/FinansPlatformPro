@@ -733,6 +733,9 @@ def backtest_endpoint(
         "symbol": sym,
         "period": period,
         "periods_per_year": params.periods_per_year,
+        # Bu testte kullanılan tek yön maliyetler, yüzde olarak (0.1 = %0,1).
+        "costs_pct": {"commission": round(params.commission_pct * 100, 4),
+                      "slippage": round(params.slippage_pct * 100, 4)},
         **result,
         "disclaimer": BACKTEST_DISCLAIMER,
     }
