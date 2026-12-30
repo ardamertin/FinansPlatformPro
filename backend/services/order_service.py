@@ -30,6 +30,7 @@ SOURCE_USER = "kullanici"
 SOURCE_AI = "yapay_zeka"
 SOURCE_COPY = "kopyalama"
 APPROVAL_REJECTION = "Emir onay anındaki risk kontrolünden geçemedi."
+ORDER_CLOSED = "Emir zaman aşımına uğradığı için gerçekleştirilmedi; yeniden deneyin."
 NO_ORDER_ON_HOLD = "Model TUT sinyali verdi; emir önerilmedi."
 
 
@@ -141,6 +142,8 @@ class OrderService:
             result = self._evaluate(user.id, order.symbol, order.side, value_try, quotes, session)
             if not result.approved:
                 raise RiskBlocked(result)
+            if not self.portfolio.fill_order(session, order_id):
+                raise PortfolioError(ORDER_CLOSED, 409)
             decided.append(result)
 
         try:
