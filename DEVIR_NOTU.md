@@ -79,6 +79,10 @@ npm --prefix frontend run test:e2e         # önce build; ilk sefer frontend iç
 - Gerçek anahtar ve şifreler depoya veya bu nota yazılmaz.
 - Canlı yayın: `CANLI_YAYIN_REHBERI.md`.
 
+## Bot raporu (30.12.2026)
+- Dal `bot-rapor`: `scripts/bot_rapor.py`, `sanal_bot.jsonl` kaydından maliyetli K/Z, al-ve-tut farkı ve gecikme özeti. Sunucuda birkaç hafta çalıştırınca bunu kullanın. #55 ve #56'dan bağımsız.
+- Bu ortamda `data-api.binance.vision`, `api.exchange.coinbase.com`, `api.btcturk.com` hâlâ engelli; yfinance adresi 429 döndürdü.
+
 ## Çalışma kuralları
 - Her iş güncel `main`'den ayrı dalda ve PR ile yapılır; `main`'e doğrudan push, force push ve `git add -A` yok.
 - PR yalnızca Arda sohbette `merge <numara>` yazınca birleştirilir; dal silinmez.

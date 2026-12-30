@@ -40,6 +40,10 @@ Komutlar, botla aynı klasörde ve aynı ortam değişkenleriyle çalıştırıl
 - `mum`: sinyal, gerçekleşen ve açık K/Z (maliyet düşülmüş, USDT), al-ve-tut K/Z (aynı emir tutarı, aynı maliyet).
 - `hata`: ağ/veri hatası (bot en çok 5 dakikaya çıkan aralıklarla yeniden dener).
 
+Özet rapor (yalnızca kaydı okur): `python scripts/bot_rapor.py [kayıt dosyası]`; sunucuda `.venv/bin/python` ile.
+Kâr/zarar ve al-ve-tut farkını, kapanan işlemleri, komisyon/kayma/makas maliyetini ve gecikmenin ortanca, %95 ve
+en yüksek değerini yazar. 30'dan az kapanan işlemde sonuç çıkarılmaması için uyarır.
+
 `quote_latency_ms` yalnızca sunucunuzdan yapılan HTTP isteğinin gidiş-dönüş süresidir. Veri saniyede değil,
 yoklama aralığında (5 sn) sorulur; milisaniye hızında işlem yapan bir sistem değildir.
 
