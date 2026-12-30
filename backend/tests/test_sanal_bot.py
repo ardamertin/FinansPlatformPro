@@ -1,5 +1,6 @@
 """Sanal kripto botu — sahte veri akışıyla; ağa çıkmaz."""
 import json
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
@@ -155,7 +156,8 @@ def test_feed_parses_quotes_and_drops_open_bar(monkeypatch):
         feed.quote("BTCUSDT")
 
 
-@pytest.mark.parametrize("bad", [{"symbols": ("THYAO.IS",)}, {"interval": "3m"}, {"strategy": "x"}, {"poll_seconds": 0.1}])
+@pytest.mark.parametrize("bad", [{"symbols": ("THYAO.IS",)}, {"interval": "3m"}, {"strategy": "x"}, {"poll_seconds": 0.1},
+                                  {"stop_loss_pct": Decimal("1")}, {"max_loss_usd": Decimal("-1")}])
 def test_config_rejects_invalid_values(bad):
     with pytest.raises(ValueError):
         BotConfig(**bad)
@@ -164,3 +166,61 @@ def test_config_rejects_invalid_values(bad):
 def test_config_ignores_web_database_url(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://canli")
     assert BotConfig.from_env().database_url == "sqlite:///sanal_bot.db"
+
+
+def test_stop_loss_sells_between_bars_and_blocks_rebuy_until_signal_changes(bot, feed, signal, config):
+    bot.run_once()
+    feed.price = Decimal("96")  # zarar %4,3: eşiğin (%5) altında
+    bot.run_once()
+    assert bot.portfolio.holding_quantity(bot.user_id, "BTC-USD") > 0
+    feed.price = Decimal("94")  # mum değişmeden satılır
+    bot.run_once()
+    assert bot.portfolio.holding_quantity(bot.user_id, "BTC-USD") == 0
+    sell = rows(config, "emir")[-1]
+    assert sell["trigger"] == "zarar_kes" and sell["side"] == "SAT" and sell["bar_close"] is None
+    assert not bot.portfolio.global_kill_switch()
+    next_bar(bot, feed)
+    assert bot.step("BTC-USD") is None  # sinyal hâlâ AL
+    signal["value"] = "TUT"
+    next_bar(bot, feed)
+    bot.step("BTC-USD")
+    signal["value"] = "AL"
+    next_bar(bot, feed)
+    assert bot.step("BTC-USD")["status"] == "GERCEKLESTI"
+
+
+def test_total_loss_limit_counts_open_loss_closes_and_halts(config, feed, signal):
+    config = replace(config, stop_loss_pct=Decimal(0), max_loss_usd=Decimal("50"))
+    bot = SanalBot(config, feed, LIMITS)
+    bot.run_once()
+    feed.price = Decimal("94")
+    bot.run_once()
+    assert bot.portfolio.holding_quantity(bot.user_id, "BTC-USD") == 0
+    assert bot.portfolio.global_kill_switch() and rows(config, "zarar_siniri")[0]["loss_usd"] > 50
+    assert rows(config, "emir")[-1]["trigger"] == "zarar_siniri"
+    bot.resume()  # sınır buradan yeniden ölçülür; hemen tekrar durmaz
+    next_bar(bot, feed)
+    bot.run_once()
+    assert not bot.portfolio.global_kill_switch() and bot.portfolio.holding_quantity(bot.user_id, "BTC-USD") > 0
+
+
+def test_kill_switch_also_stops_protective_sells(bot, feed):
+    bot.run_once()
+    bot.portfolio.set_global_kill_switch(True)
+    feed.price = Decimal("50")
+    bot.run_once()
+    assert bot.portfolio.holding_quantity(bot.user_id, "BTC-USD") > 0
+
+
+def test_failed_protective_sell_blocks_buys_and_is_not_repeated_every_poll(config, feed, signal):
+    config = replace(config, symbols=("BTC-USD", "ETH-USD"), stop_loss_pct=Decimal(0), max_loss_usd=Decimal("50"))
+    bot = SanalBot(config, feed, LIMITS)
+    bot.step("BTC-USD")
+    bot.orders.limits = RiskLimits(Decimal("1"), Decimal("25"), Decimal("10000"))  # satış da reddedilir
+    feed.price = Decimal("90")
+    bot.run_once()
+    bot.run_once()
+    sells = [r for r in rows(config, "emir") if r["side"] == "SAT"]
+    assert [r["status"] for r in sells] == ["REDDEDILDI"]
+    assert bot.portfolio.holding_quantity(bot.user_id, "ETH-USD") == 0
+    assert not bot.portfolio.global_kill_switch()  # pozisyon kapanana kadar satış yeniden denenir

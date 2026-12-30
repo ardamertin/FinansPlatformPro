@@ -4,7 +4,7 @@ Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam 
 `docs/DEVIR.md` 23.12.2026 tarihli önceki nottur; durum bilgisinde bu dosya geçerlidir.
 
 ## Projenin durumu
-- `main`: `fe48eb0` (#52 VaR iyileştirmesi birleşti). Açık iş: haftalık yön tahmini araştırması, dal `yon-tahmini-haftalik` ([#53](https://github.com/ardamertin/FinansPlatformPro/pull/53)).
+- `main`: `1649ba9` (#53 haftalık yön tahmini ve #54 sanal bot birleşti). Açık iş: bot zarar-kes ve toplam zarar sınırı, dal `bot-zarar-kes` ([#55](https://github.com/ardamertin/FinansPlatformPro/pull/55)).
 - `main` üzerindeki son CI: arka uç testleri, ön yüz testleri ve derleme, Playwright duman testi yeşil. Üçü de birleştirme için zorunludur.
 - Engellemeyen `pip-audit` işi kırmızı; tek pakette tek açık bildiriyor: `pillow 13.0.0` (CVE-2026-137940), düzeltilmiş sürüm bildirmiyor. #36'daki incelemeye göre avatar kodu etkilenmiyor.
 - Ürün demo modunda (`TRADING_MODE=demo`): yalnızca `PaperBroker` var, gerçek para yok.
@@ -22,7 +22,7 @@ Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam 
 
 ## Kalanlar
 Sırayı Arda belirler:
-- Sanal al-sat botu için canlı kripto akışı: bulut çalışma ortamında `api.exchange.coinbase.com`, `ws-feed.exchange.coinbase.com`, `api.btcturk.com`, `ws-feed-pro.btcturk.com` izinli olmalı (şu an engelli; `api.binance.com` 451 döndürüyor). Günlük veri (yfinance) 29.12.2026'da erişilebiliyordu.
+- Botu gerçek veriyle denemek için bulut çalışma ortamında `data-api.binance.vision` izinli olmalı (29.12.2026'da engelli).
 - Aşama 4: sanal parayla otomatik işlem ve izleme (yalnızca `PaperBroker`).
 - Aşama 5: günlük zarar sınırına açık pozisyon zararını katmak; gerçek broker adaptörü. Her madde Arda'nın onayını ister.
 - Aşama 6: `next@16` yükseltmesi (kırıcı ana sürüm).
@@ -51,7 +51,8 @@ Yerel `main` dalları geridedir; işe başlamadan önce `git pull --ff-only` yap
 ## Sanal kripto botu (29.12.2026)
 - Dal `sanal-kripto-botu`: `backend/bot/`, anlık Binance alış/satış fiyatı, maliyetli K/Z ve al-ve-tut kaydı, acil durdurma. Kurulum ve sınırlar: `docs/SANAL_BOT.md`.
 - Gerçek veriyle denenmedi: bulut ortamında `data-api.binance.vision` engelli. İzin verilmeli ya da bot sunucuda denenmeli.
-- Kalan: WebSocket akışı (şu an 5 sn yoklama), açık pozisyon zararında durma/zarar-kes, web arayüzünde izleme.
+- Dal `bot-zarar-kes`: pozisyon başına %5 zarar-kes ve açık zarar dahil 200 USDT toplam sınır (aşılınca sat + acil durdurma). Yalnızca sahte veriyle test edildi.
+- Kalan: WebSocket akışı (şu an 5 sn yoklama), web arayüzünde izleme.
 
 ## Çalıştırma adımları
 Proje kökünden, Windows (CI: Python 3.12, Node 22):
