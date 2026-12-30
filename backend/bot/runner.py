@@ -16,7 +16,7 @@ import secrets
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import ROUND_DOWN, Decimal
 from pathlib import Path
 
 from backend.bot.feed import DEFAULT_FEED_URL, INTERVAL_SECONDS, BinanceFeed, Quote
@@ -34,6 +34,7 @@ FX_PAIR = "USDTTRY"
 MAX_QUOTE_AGE_SECONDS = 10
 MAX_ATTEMPTS_PER_BAR = 3
 CLOSE_RETRY_SECONDS = 60          # başarısız koruma satışı her yoklamada yinelenmez
+MAX_SELL_PARTS = 20               # tek emir sınırını aşan pozisyon en çok bu kadar parçada satılır
 STOPPED_OUT = "_zarar_kes"        # durum dosyası: sinyal AL dışına dönene kadar yeniden alınmayacak semboller
 LOSS_REFERENCE = "_zarar_referansi"
 LOSS_HALT = "_zarar_siniri"       # acil durdurmayı zarar sınırı açtı
@@ -248,7 +249,7 @@ class SanalBot:
     def _close(self, symbol: str, trigger: str) -> bool:
         if time.time() < self._retry_close_at.get(symbol, 0):
             return False
-        result = self._order(symbol, SIDE_SELL, trigger=trigger)
+        result = self._sell(symbol, trigger=trigger)
         if result["status"] == "GERCEKLESTI":
             self._retry_close_at.pop(symbol, None)
             return True
@@ -283,7 +284,7 @@ class SanalBot:
             blocked = []
         may_buy = symbol not in blocked and not self._loss_breached
         if not stopped and ((signal == SIDE_BUY and held == 0 and may_buy) or (signal == SIDE_SELL and held > 0)):
-            result = self._order(symbol, signal, bar)
+            result = self._order(symbol, signal, bar) if signal == SIDE_BUY else self._sell(symbol, bar)
             if result["status"] == "HATA":
                 attempts = self._attempts[(symbol, bar)] = self._attempts.get((symbol, bar), 0) + 1
                 if attempts < MAX_ATTEMPTS_PER_BAR:
@@ -295,14 +296,29 @@ class SanalBot:
         self._log("mum", symbol=symbol, bar_close=bar.isoformat(), signal=signal, stopped=stopped, **self.summary())
         return result
 
-    def _order(self, symbol: str, side: str, bar=None, trigger: str = "sinyal") -> dict:
+    def _sell(self, symbol: str, bar=None, trigger: str = "sinyal") -> dict:
+        """Pozisyonun tamamını satar. Tek emir üst tutarı satışa da uygulandığı için değeri sınırı aşan pozisyon
+        parçalara bölünür; her parça risk motorundan ayrı geçer, biri gerçekleşmezse durulur."""
+        value_per_unit = self._effective(self.quotes[symbol], SIDE_SELL) * self.quotes[FX_PAIR].mid
+        # %0,1 pay: fiyat ve tutar yuvarlamaları parçayı sınırın üstüne taşımasın.
+        part = (self.orders.limits.max_order_try * Decimal("0.999") / value_per_unit).quantize(
+            Decimal("0.000001"), rounding=ROUND_DOWN)
+        while True:
+            held = self.portfolio.holding_quantity(self.user_id, symbol)
+            # Sınır anlamsız küçükse bölünmez: tek emir gider ve risk motoru reddeder.
+            split = 0 < part < held <= part * MAX_SELL_PARTS
+            result = self._order(symbol, SIDE_SELL, bar, trigger, quantity=part if split else None)
+            if not split or result["status"] != "GERCEKLESTI":
+                return result
+
+    def _order(self, symbol: str, side: str, bar=None, trigger: str = "sinyal", quantity: Decimal | None = None) -> dict:
         quote = self.quotes[symbol]
         self._pending = (symbol, side)
         start = time.monotonic()
         try:
             result = self.orders.ai_order(
                 self.user_id, symbol, {"decision": side, "summary": self._reason(trigger)},
-                amount=self.config.order_usd if side == SIDE_BUY else None,
+                quantity=quantity, amount=self.config.order_usd if side == SIDE_BUY else None,
             )
         finally:
             self._pending = None

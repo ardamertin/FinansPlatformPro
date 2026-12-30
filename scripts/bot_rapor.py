@@ -54,11 +54,15 @@ def summarize(events: list[dict]) -> dict:
     closed: list[float] = []
     for order in filled:
         if order["side"] == "AL":
-            open_buys[order["symbol"]] = order
+            open_buys[order["symbol"]] = dict(order)
         elif order["symbol"] in open_buys:
-            buy = open_buys.pop(order["symbol"])
+            buy = open_buys[order["symbol"]]
             # Gerçekleşme fiyatı komisyon ve kaymayı zaten içerir.
-            closed.append((order["fill_price"] - buy["fill_price"]) * order["quantity"])
+            buy["pnl"] = buy.get("pnl", 0.0) + (order["fill_price"] - buy["fill_price"]) * order["quantity"]
+            buy["sold"] = buy.get("sold", 0.0) + order["quantity"]
+            # Parçalı satış, pozisyon bitince tek kapanan işlem sayılır.
+            if buy["sold"] >= buy["quantity"] - 1e-9:
+                closed.append(open_buys.pop(order["symbol"])["pnl"])
 
     return {
         "first_time": events[0].get("time") if events else None,

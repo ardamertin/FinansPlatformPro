@@ -88,3 +88,10 @@ npm --prefix frontend run test:e2e         # önce build; ilk sefer frontend iç
 - Her iş güncel `main`'den ayrı dalda ve PR ile yapılır; `main`'e doğrudan push, force push ve `git add -A` yok.
 - PR yalnızca Arda sohbette `merge <numara>` yazınca birleştirilir; dal silinmez.
 - Canlı ortam değişkenlerine, anahtarlara ve gerçek broker'a dokunulmaz.
+
+## Botta parçalı satış (31.12.2026)
+- `main`: `083f3b2`; #55–#58 birleşti. Yukarıdaki "PR açık" notları eskidir.
+- Dal `bot-parcali-satis`: tek emir üst tutarı satışa da uygulandığı için, TL değeri sınırı aşan bot pozisyonu satılamıyordu (sinyal, zarar-kes ve toplam sınır satışları `REDDEDILDI`). Bot artık en çok 20 parçada satar; her parça risk motorundan geçer; `bot_rapor.py` parçaları tek işlem sayar. 646 test geçti, 27 atlandı (yalnızca sahte veri).
+- Arda'nın kararı: aynı sınır web uygulamasında da satışlara uygulanıyor (kullanıcı kendisi bölmek zorunda). Risk kuralı değiştirilmedi; satışlar sınırdan muaf tutulsun mu?
+- Bu ortamda `data-api.binance.vision`, `api.exchange.coinbase.com`, `api.btcturk.com`, `stooq.com`, `fred.stlouisfed.org` engelli; Yahoo 429. Gerçek veriyle ölçüm yapılamadı.
+
