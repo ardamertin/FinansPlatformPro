@@ -25,6 +25,7 @@ function makeResult(metricsOverrides = {}) {
     symbol: "NVDA",
     period: "1y",
     periods_per_year: 252,
+    costs_pct: { commission: 0.1, slippage: 0.05 },
     metrics: makeMetrics(metricsOverrides),
     trades: [],
     equity_curve: [],
@@ -48,8 +49,8 @@ test("formatPct sıfıra yuvarlanan negatif değerde eksi işareti göstermez", 
 });
 
 test("backtestAssumptions komisyon ve kaymayı Türkçe yüzde biçiminde yazar", () => {
-  const text = backtestAssumptions(0.1, 0.05);
-  assert.ok(text.includes("%0,10 komisyon + %0,05 kayma"));
+  const text = backtestAssumptions({ commission: 0.2, slippage: 0.05 });
+  assert.ok(text.includes("%0,20 komisyon + %0,05 kayma"));
   assert.ok(text.includes("ertesi günün açılışında"));
 });
 

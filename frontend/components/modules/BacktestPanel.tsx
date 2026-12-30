@@ -244,7 +244,7 @@ export function BacktestPanel() {
               ))}
             </ul>
             <div className="mt-3 rounded-xl border border-line bg-night/50 px-3 py-2 text-xs leading-relaxed text-slate-300">
-              {backtestAssumptions()}
+              {backtestAssumptions(result.costs_pct)}
             </div>
             <p className="mt-2 flex items-start gap-1.5 text-xs text-amber-300/90">
               <Info className="mt-0.5 size-3.5 shrink-0" /> {SCOPE_NOTE}

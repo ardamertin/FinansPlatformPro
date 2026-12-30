@@ -60,3 +60,10 @@ def test_backtest_invalid_period_returns_turkish_422(client):
     r = client.get("/api/v1/backtest?symbol=NVDA&period=3y")
     assert r.status_code == 422
     assert r.json()["detail"] == "İstek doğrulanamadı."
+
+
+def test_backtest_reports_costs_actually_used(client):
+    default = client.get("/api/v1/backtest?symbol=NVDA&period=1y").json()
+    custom = client.get("/api/v1/backtest?symbol=NVDA&period=1y&commission_pct=0.002&slippage_pct=0").json()
+    assert default["costs_pct"] == {"commission": 0.1, "slippage": 0.05}
+    assert custom["costs_pct"] == {"commission": 0.2, "slippage": 0.0}

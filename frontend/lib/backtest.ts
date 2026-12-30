@@ -11,14 +11,9 @@ export function effectiveStrategyReturn(metrics: BacktestMetrics): number {
   return metrics.total_return_after_exit_costs_pct ?? metrics.total_return_pct;
 }
 
-// TODO: Bu değerler backend `BacktestParams` varsayılanlarının aynasıdır; API yanıtı kullanılan
-// komisyon/kaymayı döndürmeye başladığında oradan okunmalıdır.
-export const BACKTEST_COMMISSION_PCT = 0.1;
-export const BACKTEST_SLIPPAGE_PCT = 0.05;
-
-export function backtestAssumptions(commissionPct = BACKTEST_COMMISSION_PCT, slippagePct = BACKTEST_SLIPPAGE_PCT): string {
+export function backtestAssumptions({ commission, slippage }: BacktestResponse["costs_pct"]): string {
   return (
-    `Varsayımlar: işlem maliyeti ${formatPct(commissionPct)} komisyon + ${formatPct(slippagePct)} kayma; ` +
+    `Varsayımlar: işlem maliyeti ${formatPct(commission)} komisyon + ${formatPct(slippage)} kayma; ` +
     "sinyal gün kapanışında üretilir, işlem ertesi günün açılışında yapılır; tek pozisyon, kaldıraçsız, yalnızca alım."
   );
 }
