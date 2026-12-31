@@ -54,6 +54,9 @@ Yerel `main` dalları geridedir; işe başlamadan önce `git pull --ff-only` yap
 - Dal `bot-zarar-kes`: pozisyon başına %5 zarar-kes ve açık zarar dahil 200 USDT toplam sınır (aşılınca sat + acil durdurma). Yalnızca sahte veriyle test edildi.
 - Kalan: WebSocket akışı (şu an 5 sn yoklama), web arayüzünde izleme.
 
+## Bot: eski mum koruması (31.12.2026)
+- Dal `bot-eski-mum`: mum akışı takılırsa bot eski sinyalle emir vermez (`eski_mum` kaydı). #59'dan bağımsız. Yalnızca sahte veriyle test edildi.
+
 ## Çalıştırma adımları
 Proje kökünden, Windows (CI: Python 3.12, Node 22):
 
