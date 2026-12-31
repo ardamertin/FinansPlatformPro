@@ -21,7 +21,6 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 | İş | Durum | Not |
 |----|-------|-----|
 | Denetim düzeltmesi: X-Forwarded-For sahteciliğiyle IP hız sınırını atlatma | bitti | [#27](https://github.com/ardamertin/FinansPlatformPro/pull/27) merge edildi (`3afbd36`); `ClientIPMiddleware`, `TRUSTED_PROXY_HOPS=1`; iki cihazlı IP testi Arda tarafından yapıldı, ayar doğru |
-| Kuruş yuvarlama açığı: 0,00 bedelle alış, parçalı satış ve küçük döviz takasıyla sanal para üretme | PR açık | dal `yuvarlama-acigi` |
 | Sanal bot raporu: kayıttan maliyetli K/Z, al-ve-tut farkı, gecikme özeti (`scripts/bot_rapor.py`) | PR açık | [#57](https://github.com/ardamertin/FinansPlatformPro/pull/57); dal `bot-rapor` |
 | Dayanıklı oturum doğrulaması, Euro dönüşümü, avatar kategori adları | bitti | [#1](https://github.com/ardamertin/FinansPlatformPro/pull/1) 2026-12-09'da merge edildi |
 | Devir düzeni (yol haritası, yerel görev/rapor dosyaları, ajan kuralları) | bitti | [#3](https://github.com/ardamertin/FinansPlatformPro/pull/3) 2026-12-09'da merge edildi |
@@ -48,3 +47,4 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 | "Portföyüm ve BIST 100" grafiği: işlem kayıtları ve günlük kapanışlardan başlangıçtan bu yana getiri, veri boşlukları açıkça yazılı, yalnızca hesap sahibine | bitti | [#47](https://github.com/ardamertin/FinansPlatformPro/pull/47) merge edildi (`5746dbc`); dal `claude/nifty-edison-u52o00`; `GET /users/{id}/performance` |
 | Monte Carlo VaR iyileştirmesi: filtrelenmiş tarihsel simülasyon, geliştirme/kilitli test ayrımı, yenilenen Model Karnesi | bitti | [#52](https://github.com/ardamertin/FinansPlatformPro/pull/52) merge edildi; dal `var-iyilestirme`; kriptoda düzelme yok, bkz. `docs/VAR_IYILESTIRME.md` |
 | Haftalık yön tahmini araştırması (4 aday, geliştirme / kilitli test, maliyetli, al-tut karşılaştırmalı) | bitti | [#53](https://github.com/ardamertin/FinansPlatformPro/pull/53) merge edildi; dal `yon-tahmini-haftalik`; sonuç **başarısız**, üründe değişiklik yok, bkz. `docs/YON_TAHMINI.md` |
+| Kuruş yuvarlama açığı: 0,00 bedelle alış, parçalı satış ve küçük döviz takasıyla sanal para üretme | PR açık | dal `yuvarlama-acigi` |
