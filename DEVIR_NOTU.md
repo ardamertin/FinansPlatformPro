@@ -20,6 +20,8 @@ Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam 
 
 - Haftalık yön tahmini (`yon-tahmini-haftalik`): 4 aday, kilitli test başarısız (dengeli isabet %50,4; al-tut'un gerisinde). Ayrıntı: `docs/YON_TAHMINI.md`.
 
+- Kuruş yuvarlama açığı (31.12.2026, dal `yuvarlama-acigi`): küçük alış bedelsiz kalıyor, parçalı satış ve takas para üretiyordu; alış yukarı, satış ve takas aşağı yuvarlanıyor. Geçmiş kayıtlar değiştirilmedi.
+
 ## Kalanlar
 Sırayı Arda belirler:
 - Botu gerçek veriyle denemek için bulut çalışma ortamında `data-api.binance.vision` izinli olmalı (29.12.2026'da engelli).

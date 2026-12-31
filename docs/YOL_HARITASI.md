@@ -21,6 +21,7 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 | İş | Durum | Not |
 |----|-------|-----|
 | Denetim düzeltmesi: X-Forwarded-For sahteciliğiyle IP hız sınırını atlatma | bitti | [#27](https://github.com/ardamertin/FinansPlatformPro/pull/27) merge edildi (`3afbd36`); `ClientIPMiddleware`, `TRUSTED_PROXY_HOPS=1`; iki cihazlı IP testi Arda tarafından yapıldı, ayar doğru |
+| Kuruş yuvarlama açığı: 0,00 bedelle alış, parçalı satış ve küçük döviz takasıyla sanal para üretme | PR açık | dal `yuvarlama-acigi` |
 | Sanal bot raporu: kayıttan maliyetli K/Z, al-ve-tut farkı, gecikme özeti (`scripts/bot_rapor.py`) | PR açık | [#57](https://github.com/ardamertin/FinansPlatformPro/pull/57); dal `bot-rapor` |
 | Dayanıklı oturum doğrulaması, Euro dönüşümü, avatar kategori adları | bitti | [#1](https://github.com/ardamertin/FinansPlatformPro/pull/1) 2026-12-09'da merge edildi |
 | Devir düzeni (yol haritası, yerel görev/rapor dosyaları, ajan kuralları) | bitti | [#3](https://github.com/ardamertin/FinansPlatformPro/pull/3) 2026-12-09'da merge edildi |
