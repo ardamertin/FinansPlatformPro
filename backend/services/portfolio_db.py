@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, time as dtime, timedelta, timezone
-from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, ROUND_UP, Decimal
 from typing import Any, Callable, Iterator
 
 from sqlalchemy import (
@@ -106,6 +106,21 @@ def _d(value: Any) -> Decimal:
 
 def _money(value: Decimal) -> Decimal:
     return _d(value).quantize(MONEY, rounding=ROUND_HALF_UP)
+
+
+def _buy_cost(qty: Decimal, price: Decimal) -> Decimal:
+    """Yukarı yuvarlanır: yarım kuruşun altındaki alış bedelsiz kalmaz."""
+    return (qty * price).quantize(MONEY, rounding=ROUND_UP)
+
+
+def _sale_proceeds(qty: Decimal, price: Decimal) -> Decimal:
+    """Aşağı yuvarlanır: parçalı satış toplam değerden fazlasını kazandırmaz."""
+    return (qty * price).quantize(MONEY, rounding=ROUND_DOWN)
+
+
+def _require_received(received: Decimal) -> None:
+    if received <= 0:
+        raise PortfolioError("Takas tutarı çok küçük; karşılığı 0,01 birimin altında kalıyor.")
 
 
 def _qty(value: Decimal) -> Decimal:
@@ -795,13 +810,15 @@ class PortfolioService:
         if from_currency == "TRY":
             if user.try_balance < amount:
                 raise PortfolioError(f"Yetersiz TRY bakiyesi. Kullanılabilir: {_fmt(user.try_balance)} TRY.")
-            received = _money(amount / (rate * (1 + spread)))
+            received = (amount / (rate * (1 + spread))).quantize(MONEY, rounding=ROUND_DOWN)
+            _require_received(received)
             user.try_balance = _money(user.try_balance - amount)
             user.usd_balance = _money(user.usd_balance + received)
         else:
             if user.usd_balance < amount:
                 raise PortfolioError(f"Yetersiz USD bakiyesi. Kullanılabilir: {_fmt(user.usd_balance)} USD.")
-            received = _money(amount * rate * (1 - spread))
+            received = (amount * rate * (1 - spread)).quantize(MONEY, rounding=ROUND_DOWN)
+            _require_received(received)
             user.usd_balance = _money(user.usd_balance - amount)
             user.try_balance = _money(user.try_balance + received)
         session.add(Transaction(user_id=user.id, kind="DOVIZ_TAKASI", currency=from_currency, amount=amount,
@@ -821,7 +838,7 @@ class PortfolioService:
             if risk_check is not None:
                 risk_check(session, user, qty * price, currency)
             holding = self._buy_locked(session, user, symbol, qty, price, currency, price_as_of=as_of)
-            cost = _money(qty * price)
+            cost = _buy_cost(qty, price)
             result = {
                 "message": f"{symbol} için {_fmt_qty(qty)} lot alım işlemi gerçekleşti. Toplam tutar: {_fmt(cost)} {currency}.",
                 "symbol": symbol, "quantity": float(qty), "price": float(price), "total": float(cost), "currency": currency,
@@ -834,7 +851,7 @@ class PortfolioService:
 
     def _buy_locked(self, session: Session, user: User, symbol: str, qty: Decimal, price: Decimal, currency: str,
                     note: str | None = None, price_as_of: datetime | None = None) -> Holding:
-        cost = _money(qty * price)
+        cost = _buy_cost(qty, price)
         attr = self._balance_attr(currency)
         balance = getattr(user, attr)
         if balance < cost:
@@ -878,7 +895,7 @@ class PortfolioService:
                 raise PortfolioError(f"Yetersiz lot. Portföyünüzde {_fmt_qty(holding.quantity)} lot {symbol} bulunuyor.")
             if risk_check is not None:
                 risk_check(session, user, qty * price, currency)
-            proceeds = _money(qty * price)
+            proceeds = _sale_proceeds(qty, price)
             pnl = _money((price - holding.avg_cost) * qty)
             attr = self._balance_attr(currency)
             setattr(user, attr, _money(getattr(user, attr) + proceeds))
@@ -1064,7 +1081,7 @@ class PortfolioService:
                 qty = _floor_lots(symbol, target_local / price)
                 if qty < MIN_QTY:
                     continue
-                cost = _money(qty * price)
+                cost = _buy_cost(qty, price)
                 attr = self._balance_attr(currency)
                 shortfall = cost - getattr(follower, attr)
                 if shortfall > 0:  # eksik kısım diğer cüzdandan otomatik FX swap ile karşılanır

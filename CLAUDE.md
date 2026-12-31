@@ -83,6 +83,7 @@ frontend/                 # Next.js (App Router, TS) + Tailwind v4 + lightweight
 - Canlı yayın: `render.yaml` / `Dockerfile` + `railway.json` (arka uç), `frontend/vercel.json` (ön yüz),
   adımlar `CANLI_YAYIN_REHBERI.md` içindedir.
 - Para hesapları `Decimal` ile yapılır; TRY 2, USD 2, lot miktarı 6 ondalık hassasiyettedir (BIST: tam lot).
+- Kuruş yuvarlaması kullanıcı lehine olamaz: alış bedeli yukarı (`_buy_cost`), satış geliri (`_sale_proceeds`) ve döviz takasında alınan tutar aşağı yuvarlanır; karşılığı 0 olan takas reddedilir (`tests/test_para_yuvarlama.py`).
 - Veritabanı `DATABASE_URL` ile seçilir (varsayılan SQLite; PostgreSQL için `postgresql+psycopg://...`).
 
 ## 5. Komutlar
