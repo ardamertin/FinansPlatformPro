@@ -34,10 +34,10 @@ FX_PAIR = "USDTTRY"
 MAX_QUOTE_AGE_SECONDS = 10
 MAX_ATTEMPTS_PER_BAR = 3
 CLOSE_RETRY_SECONDS = 60          # başarısız koruma satışı her yoklamada yinelenmez
-STALE_BAR_RETRY_SECONDS = 60      # eski mum verisi her yoklamada yeniden istenmez
 STOPPED_OUT = "_zarar_kes"        # durum dosyası: sinyal AL dışına dönene kadar yeniden alınmayacak semboller
 LOSS_REFERENCE = "_zarar_referansi"
 LOSS_HALT = "_zarar_siniri"       # acil durdurmayı zarar sınırı açtı
+STALE_BAR_RETRY_SECONDS = 60      # eski mum verisi her yoklamada yeniden istenmez
 
 
 @dataclass(frozen=True)
