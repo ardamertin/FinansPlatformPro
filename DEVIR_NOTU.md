@@ -33,6 +33,7 @@ Küçük işler:
 - Ön yüz CSP'si yalnızca rapor modunda; zorlamaya geçiş Arda'nın onayını ister.
 - Backtest komisyon/kayma artık API yanıtından (`costs_pct`) okunuyor (dal `backtest-maliyet`, 30.12.2026).
 - Kripto VaR'ı hâlâ riski az gösteriyor. Son 2 yıl artık kullanıldı: yeni bir yöntem denenirse kanıt için yeni dönem verisi gerekir.
+- Onay anında fiyat/kur alınamazsa (503) emir artık `HATA` olmuyor, onay bekliyor (01.01.2027, dal `emir-onay-gecici-hata`). Onay alındıktan sonra, gerçekleştirme sırasındaki hata hâlâ `HATA` yazar.
 
 ## `main` dışında duran yerel işler
 İlk iki satır 24.12.2026'da GitHub'a yedeklendi, diğerleri yalnızca yerelde; Arda karar verene kadar hiçbiri silinmemeli.

@@ -41,6 +41,7 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 | Playwright duman testi: sahte API ile giriş ve 8 modül, CI'da ayrı iş | bitti | [#40](https://github.com/ardamertin/FinansPlatformPro/pull/40) merge edildi (`fd3c486`); denetim bulgu 29; dal `duman-testi` |
 | Terminal modüllerinin `dynamic()` ile bölünmesi | bitti | [#41](https://github.com/ardamertin/FinansPlatformPro/pull/41) merge edildi (`c18eb4d`); denetim bulgu 26; dal `modulleri-bol`; ilk yük 227 → 141 kB |
 | `GET /users` başkalarının şifre durumu alanlarını döndürmez | bitti | [#42](https://github.com/ardamertin/FinansPlatformPro/pull/42) merge edildi (`0a06a36`); dal `uye-listesi-gizlilik` |
+| Onay anında geçici fiyat/kur hatası (503) emri `HATA` yapmaz; emir onay bekler | PR açık | dal `emir-onay-gecici-hata` |
 | Belgeler: #38–#42 notları (`CLAUDE.md`, `GEMINI.md`, yol haritası) | bitti | [#43](https://github.com/ardamertin/FinansPlatformPro/pull/43) merge edildi (`dc08179`); dal `belgeler-gece-calismasi` |
 | Onay bekleyen emir yalnızca bir kez işlenir: eşzamanlı onay/onay ve onay/iptal çakışmaları (`claim_order`) | bitti | [#46](https://github.com/ardamertin/FinansPlatformPro/pull/46) merge edildi (`0064547`); dal `claude/nifty-edison-u52o00`; SQLite ve PostgreSQL yarış testleri |
 | Yarıda kalan (`ISLENIYOR`) emirler: durum para hareketiyle birlikte yazılır, 10 dakikadan eski kayıtlar kapatılır | PR açık | dal `emir-toparlama` |
