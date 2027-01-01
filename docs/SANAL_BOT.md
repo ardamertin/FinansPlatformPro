@@ -64,6 +64,9 @@ yoklama aralığında (5 sn) sorulur; milisaniye hızında işlem yapan bir sist
   veya veri alınamazken zarar eşiği aşabilir. Bu eşiklerin getiriyi artırdığı ölçülmedi.
 - Risk motorunun günlük zarar sınırı (`RISK_MAX_DAILY_LOSS_TRY`) yine yalnızca gerçekleşen zararı sayar.
 - USDT, USD sayılır; TL karşılığı `USDTTRY` kurundan hesaplanır.
+- Açık pozisyon varken bir sembolün verisi alınamazsa yalnızca o sembol artan aralıkla (en çok 5 dk) bekletilir; zarar-kes
+  yoklaması sürer. Borsa hız sınırı (429/418) bildirirse bütün bot bekler. Zarar-kes yoklaması sırasında alınan 429 ise
+  yalnızca uyarı yazar ve 5 sn sonra yeniden sorar.
 - Komisyon ve kayma fiyata gömülüdür; emir defteri derinliği modellenmez.
 - Gerçek Binance verisiyle henüz denenmedi (geliştirme ortamında adres engelliydi); testler sahte veriyle.
 

@@ -12,6 +12,7 @@ Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam 
 ## Yapılanlar
 - Broker arayüzü, risk motoru, otomasyon seviyeleri, emir denetim kaydı ve İşlem Merkezi (aşama 1–2).
 - Strateji motoru, backtest, Model Karnesi ve VaR doğruluk ölçümü (aşama 3).
+- Bot veri hatası (01.01.2027, dal `bot-hata-bekleme`, [#63](https://github.com/ardamertin/FinansPlatformPro/pull/63)): bir sembolün verisi alınamayınca zarar-kes yoklaması 5 dakikaya seyrekleşiyordu; düzeltildi. Kalan: koruma yoklamasında alınan 429 bekletilmiyor.
 - VaR iyileştirmesi (#52, birleşti): filtrelenmiş tarihsel simülasyon; kilitli son 2 yılda %95 ihlal %8,54 → %5,42, %99 ihlal %3,33 → %1,46. Kriptoda düzelme yok (96 gözlemde 11 → 13 ihlal). Ayrıntı: `docs/VAR_IYILESTIRME.md`.
 - Risk kontrolü bakiye kilidinin içinde (#45); onay bekleyen emir yalnızca bir kez işlenir (#46).
 - "Portföyüm ve BIST 100" getiri grafiği (#47).
