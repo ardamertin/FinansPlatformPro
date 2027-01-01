@@ -25,6 +25,7 @@ Her görev sonunda ilgili satırın durumu ve "Not" sütunu güncellenir (bkz. `
 | Dayanıklı oturum doğrulaması, Euro dönüşümü, avatar kategori adları | bitti | [#1](https://github.com/ardamertin/FinansPlatformPro/pull/1) 2026-12-09'da merge edildi |
 | Devir düzeni (yol haritası, yerel görev/rapor dosyaları, ajan kuralları) | bitti | [#3](https://github.com/ardamertin/FinansPlatformPro/pull/3) 2026-12-09'da merge edildi |
 | Devir şablonları (`docs/sablonlar/`) | bitti | [#4](https://github.com/ardamertin/FinansPlatformPro/pull/4) 2026-12-09'da merge edildi |
+| Kuruş yuvarlama açığı: 0,00 bedelle alış, parçalı satış ve küçük döviz takasıyla sanal para üretme | PR açık | dal `yuvarlama-acigi` |
 | CI iskeleti: arka uç + ön yüz testleri, derleme, engellemeyen pip-audit | bitti | [#28](https://github.com/ardamertin/FinansPlatformPro/pull/28) merge edildi (`1bc2416`); `.github/workflows/ci.yml`; dal koruması Arda'da |
 | Denetim düzeltmesi: şifre değiştirme hız sınırı, özetleme maliyeti, şifre değişince eski oturumların kapanması | bitti | [#26](https://github.com/ardamertin/FinansPlatformPro/pull/26) merge edildi (`ce7569d`); belirteç sürümü (`users.token_version`) |
 | Dürüst metinler: sinyal gücü, simüle senaryo payı, sunucu bağlantısı/veri gecikmesi, TradingView atfı, ortak yüzde biçimi | bitti | [#29](https://github.com/ardamertin/FinansPlatformPro/pull/29) merge edildi (`3b9ed85`); yalnızca görünen metinler, JSON sözleşmesi aynı |
