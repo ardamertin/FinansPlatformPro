@@ -289,6 +289,27 @@ def test_onayli_order_is_rechecked_at_approval(svc, orders, uid):
     assert balance(svc, uid) == 100000.0
 
 
+def test_temporary_price_failure_keeps_order_pending(svc, orders, uid):
+    """Geçici fiyat hatası (503) emri yakmaz: fiyat gelince aynı emir onaylanabilir."""
+    svc.set_automation_level(uid, "onayli")
+    order_id = orders.ai_order(uid, "THYAO.IS", AL_DECISION, amount=1000)["order_id"]
+    live = svc.order_price_provider
+
+    def down(symbol):
+        raise ConnectionError("sağlayıcıya ulaşılamıyor")
+
+    svc.order_price_provider = down
+    with pytest.raises(PortfolioError, match="Güncel fiyat alınamadığı") as err:
+        orders.approve(uid, order_id)
+    assert err.value.status_code == 503 and err.value.retry_after
+    assert svc.get_order(uid, order_id)["status"] == "ONAY_BEKLIYOR"
+    assert balance(svc, uid) == 100000.0
+
+    svc.order_price_provider = live
+    assert orders.approve(uid, order_id)["quantity"] == 10.0
+    assert svc.get_order(uid, order_id)["status"] == "GERCEKLESTI"
+
+
 def test_onayli_order_can_be_cancelled_but_filled_cannot(svc, orders, uid):
     svc.set_automation_level(uid, "onayli")
     pending = orders.ai_order(uid, "THYAO.IS", AL_DECISION, amount=1000)

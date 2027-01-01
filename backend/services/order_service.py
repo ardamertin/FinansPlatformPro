@@ -250,7 +250,8 @@ class OrderService:
 
     def approve(self, user_id: int, order_id: int, ip: str | None = None) -> dict[str, Any]:
         """Onay bekleyen emri güncel fiyat ve güncel risk durumuyla yeniden değerlendirip verir. Emir broker'a
-        gitmeden önce atomik olarak alınır: eşzamanlı onaylardan yalnızca biri işler, iptal edilen emir işlenmez."""
+        gitmeden önce atomik olarak alınır: eşzamanlı onaylardan yalnızca biri işler, iptal edilen emir işlenmez.
+        Fiyat ya da kur geçici olarak alınamazsa (503) emir "onay bekliyor" kalır."""
         record = self.portfolio.get_order(user_id, order_id)
         if record["status"] != "ONAY_BEKLIYOR":
             raise self._not_pending(record)
@@ -258,7 +259,8 @@ class OrderService:
             order = self.price_order(user_id, record["symbol"], record["side"], record["quantity"] if not record["sell_all"] else None,
                                      record["amount"], record["sell_all"])
         except PortfolioError as exc:
-            self._claim(user_id, order_id, status="HATA", result_message=exc.message)
+            if exc.status_code != 503:  # geçici fiyat/kur hatası emri yakmaz: onay bekler, yeniden denenebilir
+                self._claim(user_id, order_id, status="HATA", result_message=exc.message)
             raise
         risk = self.assess(user_id, order)
         if not risk.approved:
