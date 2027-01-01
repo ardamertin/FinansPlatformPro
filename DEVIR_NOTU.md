@@ -20,6 +20,7 @@ Yeni oturum buradan başlasın. Bağlayıcı kurallar `CLAUDE.md`, işlerin tam 
 - Temalar, avatarlar, profil sayfası, mobil sekmeler; CI'da PostgreSQL kilit testleri ve duman testi.
 
 - Haftalık yön tahmini (`yon-tahmini-haftalik`): 4 aday, kilitli test başarısız (dengeli isabet %50,4; al-tut'un gerisinde). Ayrıntı: `docs/YON_TAHMINI.md`.
+- Haber duygusu (01.01.2027, dal `duygu-olumsuz-fiil`): "yükselemedi", "onaylamadı" gibi olumsuz fiiller olumlu, "bulut tabanlı" olumsuz sayılıyordu; düzeltildi. Yalnızca örnek cümlelerle test edildi; tahmin isabetine etkisi ölçülmedi.
 
 - Kuruş yuvarlama açığı (31.12.2026, dal `yuvarlama-acigi`): küçük alış bedelsiz kalıyor, parçalı satış ve takas para üretiyordu; alış yukarı, satış ve takas aşağı yuvarlanıyor. Geçmiş kayıtlar değiştirilmedi.
 

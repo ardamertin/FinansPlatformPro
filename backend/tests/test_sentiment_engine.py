@@ -1,5 +1,7 @@
 from datetime import datetime, timezone
 
+import pytest
+
 from backend.services import ai_engine, market_data, sentiment_engine as se
 
 NOW = datetime(2026, 11, 28, tzinfo=timezone.utc)
@@ -21,6 +23,22 @@ def test_english_scoring_and_negation():
 
 def test_turkish_negator_flips_sign():
     assert se.score_text("Bu artış kalıcı değil diyor analistler")["score"] < se.score_text("Bu artış kalıcı diyor analistler")["score"]
+
+
+@pytest.mark.parametrize("word,expected", [
+    ("yükselemedi", -1), ("yükselmiyor", -1), ("yükselmeyecek", -1), ("onaylamadı", -1), ("onaylanmadı", -1),
+    ("toparlanamadı", -1), ("iyileşmedi", -1), ("büyümedi", -1), ("gerilemedi", 1), ("yavaşlamadı", 1),
+    ("yükseldi", 1), ("yükselme", 1), ("yükselmeye", 1), ("yükselmesi", 1), ("onaylandı", 1), ("onaylaması", 1),
+    ("büyümede", 1), ("büyümemiz", 1), ("gerilemede", -1), ("gerilemeye", -1), ("yavaşlama", -1),
+])
+def test_turkish_verb_negation_suffix(word, expected):
+    score = se.score_text(f"Hisse için {word}")["score"]
+    assert (score > 0) - (score < 0) == expected
+
+
+def test_technology_based_is_not_limit_down():
+    assert se.score_text("Şirket bulut tabanlı yeni ürününü tanıttı")["score"] == 0
+    assert se.score_text("Hisse güne taban fiyattan başladı")["score"] < 0
 
 
 def test_analyze_articles_aggregates_with_summary():
