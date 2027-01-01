@@ -48,6 +48,8 @@ Komutlar, botla aynı klasörde ve aynı ortam değişkenleriyle çalıştırıl
   `seconds_after_bar_close`.
 - `zarar_siniri`: sınır aşıldı, acil durdurma açıldı.
 - `mum`: sinyal, gerçekleşen ve açık K/Z (maliyet düşülmüş, USDT), al-ve-tut K/Z (aynı emir tutarı, aynı maliyet).
+- `eski_mum`: son kapanan mum iki mum aralığından eski (veri akışı geride). Sinyal üretilmez, mum verisi 60 sn sonra
+  yeniden istenir; zarar-kes güncel alış/satış fiyatıyla çalışmaya devam eder.
 - `hata`: ağ/veri hatası (bot en çok 5 dakikaya çıkan aralıklarla yeniden dener).
 
 Özet rapor (yalnızca kaydı okur): `python scripts/bot_rapor.py [kayıt dosyası]`; sunucuda `.venv/bin/python` ile.

@@ -38,6 +38,7 @@ MAX_SELL_PARTS = 20               # tek emir sınırını aşan pozisyon en çok
 STOPPED_OUT = "_zarar_kes"        # durum dosyası: sinyal AL dışına dönene kadar yeniden alınmayacak semboller
 LOSS_REFERENCE = "_zarar_referansi"
 LOSS_HALT = "_zarar_siniri"       # acil durdurmayı zarar sınırı açtı
+STALE_BAR_RETRY_SECONDS = 60      # eski mum verisi her yoklamada yeniden istenmez
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,7 @@ class SanalBot:
         self._done_bar: dict[str, object] = {}
         self._next_bar_at: dict[str, float] = {}
         self._attempts: dict[tuple[str, object], int] = {}
+        self._stale_bar: dict[str, object] = {}
         self._retry_close_at: dict[str, float] = {}
         self._loss_breached = False
         self.portfolio = PortfolioService(config.database_url, self._price, self._fx)
@@ -265,13 +267,23 @@ class SanalBot:
 
     # ---------------------------------------------------------------- döngü
     def step(self, symbol: str) -> dict | None:
-        """Yeni kapanan mum varsa sinyali işler; emir verildiyse emir sonucunu döner."""
+        """Yeni kapanan mum varsa sinyali işler; emir verildiyse emir sonucunu döner.
+
+        Son kapanan mum iki mum aralığından eskiyse akış geride sayılır: sinyal üretilmez.
+        """
         if time.time() < self._next_bar_at.get(symbol, 0):
             return None
         bars = self.feed.closed_bars(PAIRS[symbol], self.config.interval)
         if bars.empty or self._done_bar.get(symbol) == bars.index[-1]:
             return None
         bar = bars.index[-1]
+        age = time.time() - bar.timestamp()
+        if age >= 2 * INTERVAL_SECONDS[self.config.interval]:
+            self._next_bar_at[symbol] = time.time() + STALE_BAR_RETRY_SECONDS
+            if self._stale_bar.get(symbol) != bar:
+                self._stale_bar[symbol] = bar
+                self._log("eski_mum", symbol=symbol, bar_close=bar.isoformat(), age_seconds=round(age))
+            return None
         signal = STRATEGIES[self.config.strategy](bars)
         self._refresh(symbol)
         self._baseline(symbol)

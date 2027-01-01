@@ -19,7 +19,7 @@ LIMITS = RiskLimits(Decimal("100000"), Decimal("25"), Decimal("10000"))
 class FakeFeed:
     def __init__(self):
         self.price = Decimal("100")
-        self.bar = pd.Timestamp("2026-01-01T10:00:00Z")
+        self.bar = pd.Timestamp.now(tz="UTC").floor("h")  # son kapanan mum güncel olmalı
         self.age = 0
         self.fail = False
 
@@ -112,6 +112,18 @@ def test_stale_quote_gives_no_order_and_bar_is_retried(bot, feed):
     assert bot.step("BTC-USD")["status"] == "HATA"
     assert bot.portfolio.holding_quantity(bot.user_id, "BTC-USD") == 0
     feed.age = 0
+    assert bot.step("BTC-USD")["status"] == "GERCEKLESTI"
+
+
+def test_stale_bar_gives_no_order_and_is_logged_once(bot, feed, config):
+    feed.bar -= pd.Timedelta(hours=2)  # fiyat akıyor, mum akışı takılmış
+    assert bot.step("BTC-USD") is None
+    bot._next_bar_at.clear()
+    assert bot.step("BTC-USD") is None
+    assert bot.portfolio.holding_quantity(bot.user_id, "BTC-USD") == 0
+    assert [r["symbol"] for r in rows(config, "eski_mum")] == ["BTC-USD"]
+    feed.bar += pd.Timedelta(hours=2)  # akış düzeldi
+    bot._next_bar_at.clear()
     assert bot.step("BTC-USD")["status"] == "GERCEKLESTI"
 
 
