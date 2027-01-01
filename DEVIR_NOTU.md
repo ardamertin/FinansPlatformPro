@@ -88,3 +88,4 @@ npm --prefix frontend run test:e2e         # önce build; ilk sefer frontend iç
 - Her iş güncel `main`'den ayrı dalda ve PR ile yapılır; `main`'e doğrudan push, force push ve `git add -A` yok.
 - PR yalnızca Arda sohbette `merge <numara>` yazınca birleştirilir; dal silinmez.
 - Canlı ortam değişkenlerine, anahtarlara ve gerçek broker'a dokunulmaz.
+- Haber duygusu (01.01.2027, dal `duygu-olumsuz-fiil`): "yükselemedi", "onaylamadı" gibi olumsuz fiiller olumlu, "bulut tabanlı" olumsuz sayılıyordu; düzeltildi. Yalnızca örnek cümlelerle test edildi; tahmin isabetine etkisi ölçülmedi.

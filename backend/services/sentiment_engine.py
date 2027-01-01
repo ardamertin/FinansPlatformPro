@@ -57,6 +57,13 @@ TR_NEGATIVE: dict[str, float] = {
 }
 EN_NEGATORS = {"not", "no", "never", "without", "isn't", "wasn't", "don't", "doesn't", "didn't", "fails"}
 TR_NEGATORS = {"değil", "yok"}
+# Fiildeki olumsuzluk eki ("yükselemedi", "onaylamadı") anlamı tersine çevirir; kökten sonraki parçada aranır.
+# Ad biçimi ("yükselme", "yükselmeye", "gerilemede") olumsuz sayılmaz.
+_NEG_SUFFIX = re.compile(r"(?:l[ae]n?)?(?:y?[ae])?m(?:[ae](?:z|d[iı]|m[iı]ş|y[ae][cn]|m[ae])|[iıuü]yor)")
+_NEG_SUFFIX_AFTER_ME = re.compile(r"d[iı]|z|m[iı]ş|y[ae][cn]")   # "-me" ile biten kökler: "büyümedi", "gerilemez"
+_VERB_STEMS = {"yüksel", "iyileş", "toparlan", "onay", "yavaşla"}
+_ME_STEMS = {"büyüme", "gerileme"}
+_TR_NOT_SENTIMENT = ("tabanlı",)   # "bulut tabanlı" borsadaki "taban" değildir
 INTENSIFIERS = {"sharply": 1.5, "significantly": 1.4, "strongly": 1.4, "massive": 1.5, "huge": 1.4,
                 "sert": 1.5, "büyük": 1.3, "güçlü": 1.2, "tarihi": 1.4, "rekor": 1.3}
 _TR_HINTS = set("çğıöşüİ") | {"â"}
@@ -74,6 +81,19 @@ _FOLD = str.maketrans("ışğüöçâîû", "isguocaiu")
 def fold(text: str) -> str:
     """Karşılaştırma için Türkçe karakterleri sadeleştirir (NVIDIA ↔ Nvidia, Şişecam ↔ sisecam)."""
     return tr_lower(text).translate(_FOLD)
+
+
+def _tr_stem_weight(token: str) -> float:
+    if token.startswith(_TR_NOT_SENTIMENT):
+        return 0.0
+    for sign, terms in ((1, TR_POSITIVE), (-1, TR_NEGATIVE)):
+        for stem, weight in terms.items():
+            if " " in stem or not token.startswith(stem):
+                continue
+            suffix = _NEG_SUFFIX if stem in _VERB_STEMS else _NEG_SUFFIX_AFTER_ME if stem in _ME_STEMS else None
+            negated = suffix is not None and suffix.match(token, len(stem)) is not None
+            return -sign * weight if negated else sign * weight
+    return 0.0
 
 
 def detect_language(text: str) -> str:
@@ -106,9 +126,7 @@ def score_text(text: str) -> dict[str, Any]:
             offset = pos + len(tok)
             if any(p in consumed for p in range(pos, pos + len(tok))):
                 continue
-            weight = next((w for stem, w in TR_POSITIVE.items() if " " not in stem and tok.startswith(stem)), 0.0)
-            if not weight:
-                weight = -next((w for stem, w in TR_NEGATIVE.items() if " " not in stem and tok.startswith(stem)), 0.0)
+            weight = _tr_stem_weight(tok)
             if not weight:
                 continue
             if i > 0 and tokens[i - 1] in INTENSIFIERS and tokens[i - 1] != tok:
