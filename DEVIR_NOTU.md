@@ -103,3 +103,7 @@ npm --prefix frontend run test:e2e         # önce build; ilk sefer frontend iç
 - Arda'nın kararı: aynı sınır web uygulamasında da satışlara uygulanıyor (kullanıcı kendisi bölmek zorunda). Risk kuralı değiştirilmedi; satışlar sınırdan muaf tutulsun mu?
 - Bu ortamda `data-api.binance.vision`, `api.exchange.coinbase.com`, `api.btcturk.com`, `stooq.com`, `fred.stlouisfed.org` engelli; Yahoo 429. Gerçek veriyle ölçüm yapılamadı.
 
+
+## Satışlar tek emir sınırından muaf (01.01.2027)
+- `main`: `944d32c`; #59–#64 birleşti.
+- Dal `satis-limit-muafiyeti`: Arda'nın kararıyla `RISK_MAX_ORDER_TRY` yalnızca alışlarda uygulanır (web ve bot); #59'daki parçalı satış kaldırıldı. Acil durdurma satışları yine engeller.

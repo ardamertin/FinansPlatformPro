@@ -23,7 +23,7 @@ Türkçe arayüzlü, web tabanlı piyasa takip, analiz ve **sanal parayla** alı
 Ayrıca:
 
 - **Portföyüm ve BIST 100:** hesap açılışından bu yana getiri karşılaştırması; eksik veri doldurulmaz, nedeni yazılır.
-- **Risk kuralları:** tek emir tutarı, tek sembol payı ve günlük gerçekleşen zarar sınırı.
+- **Risk kuralları:** alışlarda tek emir tutarı ile tek sembol payı ve günlük gerçekleşen zarar sınırı.
 - **Güvenlik:** üyelik duvarı, güçlü şifre kuralı, PBKDF2 şifre özeti, IP bazlı hız sınırı, isteğe bağlı Google reCAPTCHA v2.
 - **Dayanıklılık:** sağlayıcı yanıt vermezse son alınan fiyat "eski" olarak işaretlenip gösterilir; emirlerde kullanılmaz.
 - **Kişiselleştirme:** Altın ve Neon temaları, avatar galerisi, fotoğraf yükleme, mobil görünüm.
