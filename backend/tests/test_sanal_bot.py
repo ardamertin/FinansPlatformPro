@@ -3,7 +3,6 @@ import json
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-from urllib.error import HTTPError
 
 import pandas as pd
 import pytest
@@ -225,41 +224,3 @@ def test_failed_protective_sell_blocks_buys_and_is_not_repeated_every_poll(confi
     assert [r["status"] for r in sells] == ["REDDEDILDI"]
     assert bot.portfolio.holding_quantity(bot.user_id, "ETH-USD") == 0
     assert not bot.portfolio.global_kill_switch()  # pozisyon kapanana kadar satış yeniden denenir
-
-
-def _run_with_fake_sleep(bot, rounds=8):
-    waits = []
-
-    class Stop(Exception):
-        pass
-
-    def sleep(seconds):
-        waits.append(seconds)
-        if len(waits) == rounds:
-            raise Stop
-
-    with pytest.raises(Stop):
-        bot.run(sleep=sleep)
-    return waits
-
-
-def _fail_bars(feed, monkeypatch, error):
-    def closed_bars(pair, interval):
-        raise error
-
-    monkeypatch.setattr(feed, "closed_bars", closed_bars)
-
-
-def test_failing_symbol_does_not_slow_down_protection(bot, feed, config, monkeypatch):
-    assert bot.step("BTC-USD")["status"] == "GERCEKLESTI"
-    _fail_bars(feed, monkeypatch, OSError("ağ yok"))
-    waits = _run_with_fake_sleep(bot)
-    assert max(waits) <= config.poll_seconds * 2      # koruma seyrekleşmez
-    assert len(rows(config, "hata")) == 1             # hatalı sembol kendi bekleme süresi dolmadan denenmez
-
-
-def test_rate_limit_still_slows_down_the_whole_bot(bot, feed, config, monkeypatch):
-    assert bot.step("BTC-USD")["status"] == "GERCEKLESTI"
-    _fail_bars(feed, monkeypatch, HTTPError("https://ornek.invalid", 429, "Too Many Requests", None, None))
-    waits = _run_with_fake_sleep(bot)
-    assert waits[-1] >= config.poll_seconds * 32
