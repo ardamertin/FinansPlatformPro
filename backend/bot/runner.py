@@ -33,13 +33,13 @@ BOT_USERNAME = "sanalbot"
 PAIRS = {"BTC-USD": "BTCUSDT", "ETH-USD": "ETHUSDT", "SOL-USD": "SOLUSDT", "BNB-USD": "BNBUSDT"}
 FX_PAIR = "USDTTRY"
 MAX_QUOTE_AGE_SECONDS = 10
+MAX_BACKOFF_SECONDS = 300
+RATE_LIMIT_CODES = (418, 429)     # borsa "yavaşla" diyor: bütün bot bekler
 MAX_ATTEMPTS_PER_BAR = 3
 CLOSE_RETRY_SECONDS = 60          # başarısız koruma satışı her yoklamada yinelenmez
 STOPPED_OUT = "_zarar_kes"        # durum dosyası: sinyal AL dışına dönene kadar yeniden alınmayacak semboller
 LOSS_REFERENCE = "_zarar_referansi"
 LOSS_HALT = "_zarar_siniri"       # acil durdurmayı zarar sınırı açtı
-MAX_BACKOFF_SECONDS = 300
-RATE_LIMIT_CODES = (418, 429)     # borsa "yavaşla" diyor: bütün bot bekler
 
 
 @dataclass(frozen=True)
