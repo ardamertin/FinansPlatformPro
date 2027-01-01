@@ -107,3 +107,10 @@ npm --prefix frontend run test:e2e         # önce build; ilk sefer frontend iç
 ## Satışlar tek emir sınırından muaf (01.01.2027)
 - `main`: `944d32c`; #59–#64 birleşti.
 - Dal `satis-limit-muafiyeti`: Arda'nın kararıyla `RISK_MAX_ORDER_TRY` yalnızca alışlarda uygulanır (web ve bot); #59'daki parçalı satış kaldırıldı. Acil durdurma satışları yine engeller.
+
+## Botta hız sınırı beklemesi (02.01.2027)
+- `main`: `7500652`; #65 birleşti. Açık PR yoktu.
+- Dal `bot-koruma-429`: zarar-kes yoklamasında alınan 429/418 artık bütün botu bekletiyor (eskiden 5 sn'de bir
+  yeniden soruyordu); `Retry-After` daha uzunsa ona uyuluyor. Bekleme sırasında zarar-kes çalışmaz.
+  682 test geçti, 27 atlandı (yalnızca sahte veri).
+- `data-api.binance.vision` bu ortamda hâlâ engelli; bot gerçek veriyle denenmedi.
