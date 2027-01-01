@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from urllib.error import HTTPError
 
 from backend.bot.feed import DEFAULT_FEED_URL, INTERVAL_SECONDS, BinanceFeed, Quote
 from backend.services.brokers import PaperBroker
@@ -34,6 +35,8 @@ FX_PAIR = "USDTTRY"
 MAX_QUOTE_AGE_SECONDS = 10
 MAX_ATTEMPTS_PER_BAR = 3
 CLOSE_RETRY_SECONDS = 60          # başarısız koruma satışı her yoklamada yinelenmez
+MAX_BACKOFF_SECONDS = 300
+RATE_LIMIT_CODES = (418, 429)     # borsa "yavaşla" diyor: bütün bot bekler
 STOPPED_OUT = "_zarar_kes"        # durum dosyası: sinyal AL dışına dönene kadar yeniden alınmayacak semboller
 LOSS_REFERENCE = "_zarar_referansi"
 LOSS_HALT = "_zarar_siniri"       # acil durdurmayı zarar sınırı açtı
@@ -100,6 +103,8 @@ class SanalBot:
         self._attempts: dict[tuple[str, object], int] = {}
         self._retry_close_at: dict[str, float] = {}
         self._loss_breached = False
+        self._step_failures: dict[str, int] = {}
+        self._step_retry_at: dict[str, float] = {}
         self.portfolio = PortfolioService(config.database_url, self._price, self._fx)
         self.orders = OrderService(self.portfolio, PaperBroker(self.portfolio), limits or RiskLimits.from_settings())
         self.user_id = self._ensure_user()
@@ -331,12 +336,31 @@ class SanalBot:
         error = None
         self.guard()  # koruma hata verirse bu turda yeni emir de verilmez
         for symbol in self.config.symbols:
+            if time.time() < self._step_retry_at.get(symbol, 0):
+                continue
             try:
                 self.step(symbol)
+                self._step_failures.pop(symbol, None)
             except Exception as exc:  # bir sembolün hatası diğerlerini bekletmez
-                error = exc
+                if not self._retry_symbol_later(symbol, exc):
+                    error = exc
         if error:
             raise error
+
+    def _retry_symbol_later(self, symbol: str, exc: Exception) -> bool:
+        """Açık pozisyon varken yalnızca hatalı sembol bekletilir; böylece zarar-kes yoklaması seyrekleşmez.
+
+        Pozisyon yoksa, acil durdurma açıksa veya borsa hız sınırı bildirdiyse False döner: bütün döngü bekler.
+        """
+        if isinstance(exc, HTTPError) and exc.code in RATE_LIMIT_CODES:
+            return False
+        if self.portfolio.global_kill_switch() or not self._held():
+            return False
+        failures = self._step_failures[symbol] = self._step_failures.get(symbol, 0) + 1
+        self._step_retry_at[symbol] = time.time() + min(self.config.poll_seconds * 2 ** min(failures, 6),
+                                                        MAX_BACKOFF_SECONDS)
+        self._log("hata", symbol=symbol, error=f"{type(exc).__name__}: {exc}", consecutive=failures)
+        return True
 
     def run(self, sleep=time.sleep) -> None:
         failures = 0
@@ -348,4 +372,4 @@ class SanalBot:
             except Exception as exc:  # ağ/veri hatası botu düşürmez; artan aralıkla yeniden denenir
                 failures += 1
                 self._log("hata", error=f"{type(exc).__name__}: {exc}", consecutive=failures)
-            sleep(min(self.config.poll_seconds * 2 ** min(failures, 6), 300))
+            sleep(min(self.config.poll_seconds * 2 ** min(failures, 6), MAX_BACKOFF_SECONDS))
