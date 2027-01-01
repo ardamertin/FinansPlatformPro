@@ -8,8 +8,8 @@ kendi veritabanı ve herkese açık Binance piyasa verisi (API anahtarı gerekme
 - Emirler `OrderService` → risk motoru → `order_audit` → `PaperBroker` yolundan geçer (`RISK_*` sınırları geçerli).
 - Alış en iyi satış, satış en iyi alış fiyatından; üstüne kayma %0,05 ve komisyon %0,1 (tek yön, varsayım).
 - Sembol başına en fazla bir pozisyon; açığa satış yok. Mum başına en fazla 3 emir denemesi.
-- **Büyük pozisyon satışı:** tek emir üst tutarı (`RISK_MAX_ORDER_TRY`) satışa da uygulanır. Pozisyonun TL değeri
-  bunu aşarsa (fiyat veya kur yükselince) bot en çok 20 parçada satar; her parça risk motorundan ayrı geçer.
+- **Büyük pozisyon satışı:** tek emir üst tutarı (`RISK_MAX_ORDER_TRY`) yalnızca alışlarda uygulanır; bot
+  pozisyonu değeri ne olursa olsun tek emirde satar.
 - **Zarar-kes:** her yoklamada (mum beklenmez) pozisyonun satış değeri maliyetin %5 altına inerse satılır.
   Strateji sinyali AL dışına dönene kadar o sembol yeniden alınmaz.
 - **Toplam zarar sınırı:** gerçekleşen + açık zarar 200 USDT'ye ulaşırsa pozisyonlar satılır ve acil durdurma

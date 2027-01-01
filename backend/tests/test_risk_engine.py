@@ -47,8 +47,9 @@ def test_order_one_kurus_over_limit_is_rejected_with_turkish_reason():
     assert "parçalara" in result.summary
 
 
-def test_order_limit_also_applies_to_sells():
-    assert failed_rules(evaluate(sell("50000.01"), CTX, LIMITS)) == {"tek_emir_limiti"}
+def test_order_limit_does_not_apply_to_sells():
+    result = evaluate(sell("500000"), CTX, LIMITS)
+    assert result.approved and "tek_emir_limiti" not in {c["rule"] for c in result.checks}
 
 
 # ---------------------------------------------------------------- tek sembol payı

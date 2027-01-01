@@ -229,17 +229,17 @@ def test_failed_protective_sell_blocks_buys_and_is_not_repeated_every_poll(confi
     config = replace(config, symbols=("BTC-USD", "ETH-USD"), stop_loss_pct=Decimal(0), max_loss_usd=Decimal("50"))
     bot = SanalBot(config, feed, LIMITS)
     bot.step("BTC-USD")
-    bot.orders.limits = RiskLimits(Decimal("1"), Decimal("25"), Decimal("10000"))  # satış da reddedilir
+    bot.portfolio.set_user_kill_switch(bot.user_id, True)  # satış reddedilir
     feed.price = Decimal("90")
     bot.run_once()
     bot.run_once()
     sells = [r for r in rows(config, "emir") if r["side"] == "SAT"]
     assert [r["status"] for r in sells] == ["REDDEDILDI"]
-    assert bot.portfolio.holding_quantity(bot.user_id, "ETH-USD") == 0
+    assert not [r for r in rows(config, "emir") if r["symbol"] == "ETH-USD"]  # yeni alış denenmez
     assert not bot.portfolio.global_kill_switch()  # pozisyon kapanana kadar satış yeniden denenir
 
 
-def test_position_above_single_order_limit_is_sold_in_parts(config, feed, signal):
+def test_position_above_single_order_limit_is_sold_in_one_order(config, feed, signal):
     # Alış 40.000 TL sınırın altında; fiyat ikiye katlanınca satış değeri (~80.000 TL) sınırı aşar.
     bot = SanalBot(config, feed, RiskLimits(Decimal("45000"), Decimal("25"), Decimal("10000")))
     bot.run_once()
@@ -249,19 +249,4 @@ def test_position_above_single_order_limit_is_sold_in_parts(config, feed, signal
     assert bot.step("BTC-USD")["status"] == "GERCEKLESTI"
     assert bot.portfolio.holding_quantity(bot.user_id, "BTC-USD") == 0
     sells = [r for r in rows(config, "emir") if r["side"] == "SAT"]
-    assert len(sells) == 2 and {r["status"] for r in sells} == {"GERCEKLESTI"}
-    assert all(r["fill_price"] * r["quantity"] * 40 <= 45000 for r in sells)
-    report = bot_rapor.summarize(bot_rapor.read_events(config.log_path)[0])
-    assert report["closed_trades"] == 1 and report["winning_trades"] == 1
-    assert abs(report["closed_pnl_usd"] - bot.summary()["realized_pnl_usd"]) < 0.02
-
-
-def test_stop_loss_also_sells_in_parts_when_above_order_limit(config, feed, signal):
-    bot = SanalBot(config, feed, RiskLimits(Decimal("45000"), Decimal("25"), Decimal("10000")))
-    bot.run_once()
-    bot.orders.limits = RiskLimits(Decimal("15000"), Decimal("25"), Decimal("10000"))
-    feed.price = Decimal("90")
-    bot.run_once()
-    assert bot.portfolio.holding_quantity(bot.user_id, "BTC-USD") == 0
-    sells = [r for r in rows(config, "emir") if r["side"] == "SAT"]
-    assert len(sells) == 3 and {r["trigger"] for r in sells} == {"zarar_kes"}
+    assert [r["status"] for r in sells] == ["GERCEKLESTI"]

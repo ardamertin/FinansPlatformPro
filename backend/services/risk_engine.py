@@ -134,7 +134,7 @@ def evaluate(intent: OrderIntent, ctx: RiskContext, limits: RiskLimits) -> RiskR
     - Acil durdurma (platform veya kullanıcı) açıkken alış ve satış dahil hiçbir emir verilmez.
     - Günlük zarar sınırı aşıldıysa yeni alış (risk artıran) emirleri reddedilir; pozisyon kapatan satışlara
       izin verilir, böylece kullanıcı zararı büyütmeden riskini azaltabilir.
-    - Sembol payı sınırı yalnızca alışlarda uygulanır (satış payı azaltır).
+    - Tek emir üst tutarı ve sembol payı sınırı yalnızca alışlarda uygulanır (satış riski ve payı azaltır).
     """
     if intent.side not in SIDES:
         return RiskResult(False, [f"Geçersiz emir yönü: '{intent.side}'. İzin verilen değerler: AL, SAT."],
@@ -148,14 +148,13 @@ def evaluate(intent: OrderIntent, ctx: RiskContext, limits: RiskLimits) -> RiskR
         return result
 
     _kill_switch_checks(ctx, check)
-    check(
-        "tek_emir_limiti", "Tek emir üst tutarı", value <= limits.max_order_try,
-        f"Emir tutarı ({_fmt_try(value)}) tek emir üst limitini ({_fmt_try(limits.max_order_try)}) aşıyor. "
-        "Emri daha küçük parçalara bölebilirsiniz.",
-        value_try=float(value), limit_try=float(limits.max_order_try),
-    )
-
     if intent.side == SIDE_BUY:
+        check(
+            "tek_emir_limiti", "Tek emir üst tutarı", value <= limits.max_order_try,
+            f"Emir tutarı ({_fmt_try(value)}) tek emir üst limitini ({_fmt_try(limits.max_order_try)}) aşıyor. "
+            "Emri daha küçük parçalara bölebilirsiniz.",
+            value_try=float(value), limit_try=float(limits.max_order_try),
+        )
         _daily_loss_check(ctx, limits, check)
         if ctx.equity_try <= 0:
             check("sembol_payi", "Tek sembol payı", False, "Portföy değeri hesaplanamadığı için alış emri değerlendirilemedi.")
