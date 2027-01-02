@@ -43,6 +43,18 @@ LOSS_HALT = "_zarar_siniri"       # acil durdurmayı zarar sınırı açtı
 STALE_BAR_RETRY_SECONDS = 60      # eski mum verisi her yoklamada yeniden istenmez
 
 
+def _is_rate_limit(exc: Exception) -> bool:
+    return isinstance(exc, HTTPError) and exc.code in RATE_LIMIT_CODES
+
+
+def _retry_after_seconds(exc: Exception) -> float:
+    """Hız sınırı yanıtındaki Retry-After (saniye); yoksa veya okunamıyorsa 0."""
+    if not _is_rate_limit(exc) or not exc.headers:
+        return 0.0
+    value = str(exc.headers.get("Retry-After") or "").strip()
+    return float(value) if value.isdecimal() else 0.0
+
+
 @dataclass(frozen=True)
 class BotConfig:
     # Web uygulamasının DATABASE_URL değeri bilerek okunmaz: bot kendi veritabanını kullanır.
@@ -136,14 +148,20 @@ class SanalBot:
         self.quotes[FX_PAIR] = self.feed.quote(FX_PAIR)
         self.quotes[symbol] = self.feed.quote(PAIRS[symbol])
 
-    def refresh_all(self) -> None:
-        """Toplamlar için bütün fiyatları tazeler; alınamayan sembol özette `unpriced_symbols` içinde görünür."""
+    def refresh_all(self) -> Exception | None:
+        """Toplamlar için bütün fiyatları tazeler; alınamayan sembol özette `unpriced_symbols` içinde görünür.
+
+        Borsa hız sınırı bildirirse kalan semboller sorulmaz ve hata döndürülür.
+        """
         for symbol in self.config.symbols:
             try:
                 self._refresh(symbol)
             except Exception as exc:
                 self.quotes.pop(symbol, None)
                 logger.warning("%s fiyatı alınamadı: %s", symbol, type(exc).__name__)
+                if _is_rate_limit(exc):
+                    return exc
+        return None
 
     # ---------------------------------------------------------------- hesap ve kayıt
     def _ensure_user(self) -> int:
@@ -221,6 +239,8 @@ class SanalBot:
                 self._refresh(symbol)
             except Exception as exc:
                 self.quotes.pop(symbol, None)
+                if _is_rate_limit(exc):
+                    raise
                 logger.warning("%s fiyatı alınamadı, koruma bu turda atlandı: %s", symbol, type(exc).__name__)
         priced = [s for s in held if s in self.quotes]
         if priced and self.config.stop_loss_pct:
@@ -308,8 +328,10 @@ class SanalBot:
         self._done_bar[symbol] = bar
         # Bir sonraki mum kapanmadan mum verisi yeniden istenmez.
         self._next_bar_at[symbol] = bar.timestamp() + INTERVAL_SECONDS[self.config.interval]
-        self.refresh_all()
+        limited = self.refresh_all()
         self._log("mum", symbol=symbol, bar_close=bar.isoformat(), signal=signal, stopped=stopped, **self.summary())
+        if limited:
+            raise limited
         return result
 
     def _order(self, symbol: str, side: str, bar=None, trigger: str = "sinyal") -> dict:
@@ -354,6 +376,8 @@ class SanalBot:
                 self.step(symbol)
                 self._step_failures.pop(symbol, None)
             except Exception as exc:  # bir sembolün hatası diğerlerini bekletmez
+                if _is_rate_limit(exc):
+                    raise  # kalan semboller için istek gönderilmez
                 if not self._retry_symbol_later(symbol, exc):
                     error = exc
         if error:
@@ -362,10 +386,8 @@ class SanalBot:
     def _retry_symbol_later(self, symbol: str, exc: Exception) -> bool:
         """Açık pozisyon varken yalnızca hatalı sembol bekletilir; böylece zarar-kes yoklaması seyrekleşmez.
 
-        Pozisyon yoksa, acil durdurma açıksa veya borsa hız sınırı bildirdiyse False döner: bütün döngü bekler.
+        Pozisyon yoksa veya acil durdurma açıksa False döner: bütün döngü bekler.
         """
-        if isinstance(exc, HTTPError) and exc.code in RATE_LIMIT_CODES:
-            return False
         if self.portfolio.global_kill_switch() or not self._held():
             return False
         failures = self._step_failures[symbol] = self._step_failures.get(symbol, 0) + 1
@@ -378,10 +400,13 @@ class SanalBot:
         failures = 0
         self._log("basladi", symbols=list(self.config.symbols), interval=self.config.interval, strategy=self.config.strategy)
         while True:
+            retry_after = 0.0
             try:
                 self.run_once()
                 failures = 0
             except Exception as exc:  # ağ/veri hatası botu düşürmez; artan aralıkla yeniden denenir
                 failures += 1
+                retry_after = _retry_after_seconds(exc)
                 self._log("hata", error=f"{type(exc).__name__}: {exc}", consecutive=failures)
-            sleep(min(self.config.poll_seconds * 2 ** min(failures, 6), MAX_BACKOFF_SECONDS))
+            wait = min(self.config.poll_seconds * 2 ** min(failures, 6), MAX_BACKOFF_SECONDS)
+            sleep(max(wait, retry_after))  # borsanın istediği süre üst sınırdan uzun olabilir
