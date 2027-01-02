@@ -59,6 +59,12 @@ en yüksek değerini yazar. 30'dan az kapanan işlemde sonuç çıkarılmaması 
 `quote_latency_ms` yalnızca sunucunuzdan yapılan HTTP isteğinin gidiş-dönüş süresidir. Veri saniyede değil,
 yoklama aralığında (5 sn) sorulur; milisaniye hızında işlem yapan bir sistem değildir.
 
+## Geçmiş veride karşılaştırma
+`python scripts/bot_gecmis_test.py` (sunucuda `.venv/bin/python` ile) son 730 günün Binance mumlarında 3 stratejiyi
+4 aralıkta, komisyon, kayma ve zarar-kes ile dener; emir vermez, dosya yazmaz. Ayar ilk %70'lik dönemde seçilir,
+son %30'da sınanır. Alış-satış makası ve toplam zarar sınırı modellenmez; zarar-kes mumun en düşük fiyatıyla
+yaklaşık hesaplanır.
+
 ## Sınırlar
 - Zarar-kes ve toplam sınır borsada bekleyen emir değildir: bot 5 saniyede bir bakar. Ani düşüşte, bot kapalıyken
   veya veri alınamazken zarar eşiği aşabilir. Bu eşiklerin getiriyi artırdığı ölçülmedi.

@@ -59,3 +59,19 @@ class BinanceFeed:
             [[float(v) for v in r[1:6]] for r in closed], columns=["Open", "High", "Low", "Close", "Volume"],
             index=pd.to_datetime([int(r[6]) for r in closed], unit="ms", utc=True),
         )
+
+    def history(self, pair: str, interval: str, start_ms: int, now_ms: int | None = None) -> pd.DataFrame:
+        """`start_ms` anından bugüne kapanmış mumlar (geçmiş testi için; 1000'lik sayfalarla)."""
+        now_ms = int(time.time() * 1000) if now_ms is None else now_ms
+        rows: list[list[Any]] = []
+        while start_ms < now_ms:
+            page = self._get_json("/api/v3/klines",
+                                  {"symbol": pair, "interval": interval, "limit": 1000, "startTime": start_ms})
+            rows += [r for r in page if int(r[6]) < now_ms]
+            if len(page) < 1000:
+                break
+            start_ms = int(page[-1][6]) + 1
+        return pd.DataFrame(
+            [[float(v) for v in r[1:6]] for r in rows], columns=["Open", "High", "Low", "Close", "Volume"],
+            index=pd.to_datetime([int(r[6]) for r in rows], unit="ms", utc=True),
+        )
