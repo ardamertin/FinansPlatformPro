@@ -114,3 +114,9 @@ npm --prefix frontend run test:e2e         # önce build; ilk sefer frontend iç
   yeniden soruyordu); `Retry-After` daha uzunsa ona uyuluyor. Bekleme sırasında zarar-kes çalışmaz.
   682 test geçti, 27 atlandı (yalnızca sahte veri).
 - `data-api.binance.vision` bu ortamda hâlâ engelli; bot gerçek veriyle denenmedi.
+
+## Botta çıkarılan sembol K/Z'den düşüyordu (02.01.2027)
+- Dal `bot-kz-cikarilan-sembol`, [#66](https://github.com/ardamertin/FinansPlatformPro/pull/66) üzerine kuruldu: **önce #66 birleşmeli**.
+- `BOT_SYMBOLS`'tan çıkarılan sembolün açık pozisyonu `durum` çıktısında (ve acil durdurma sonrası yeniden başlatmada)
+  K/Z'ye uyarısız girmiyordu; al-ve-tut da o sembolü atıyordu. Artık ikisi de izlenmiş bütün sembolleri sayıyor.
+- 685 test geçti, 27 atlandı (yalnızca sahte veri).
