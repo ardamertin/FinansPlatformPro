@@ -63,6 +63,8 @@ yoklama aralığında (5 sn) sorulur; milisaniye hızında işlem yapan bir sist
 - Zarar-kes ve toplam sınır borsada bekleyen emir değildir: bot 5 saniyede bir bakar. Ani düşüşte, bot kapalıyken
   veya veri alınamazken zarar eşiği aşabilir. Bu eşiklerin getiriyi artırdığı ölçülmedi.
 - Risk motorunun günlük zarar sınırı (`RISK_MAX_DAILY_LOSS_TRY`) yine yalnızca gerçekleşen zararı sayar.
+- `BOT_SYMBOLS`'tan çıkarılan sembol K/Z ve al-ve-tut toplamında kalır (açık pozisyonu varsa zarar-kes de sürer);
+  strateji sinyaliyle artık alınıp satılmaz.
 - USDT, USD sayılır; TL karşılığı `USDTTRY` kurundan hesaplanır.
 - Açık pozisyon varken bir sembolün verisi alınamazsa yalnızca o sembol artan aralıkla (en çok 5 dk) bekletilir; zarar-kes
   yoklaması sürer.

@@ -153,7 +153,7 @@ class SanalBot:
 
         Borsa hız sınırı bildirirse kalan semboller sorulmaz ve hata döndürülür.
         """
-        for symbol in self.config.symbols:
+        for symbol in self._tracked():
             try:
                 self._refresh(symbol)
             except Exception as exc:
@@ -178,6 +178,11 @@ class SanalBot:
         with self.config.log_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
         logger.info("%s %s", kind, fields)
+
+    def _tracked(self) -> list[str]:
+        """Toplamlara giren semboller: ayarlı olanlar ve sonradan çıkarılmış olsa da botun izlemiş oldukları."""
+        seen = {*self._state(), *self._held()}
+        return [*self.config.symbols, *(s for s in PAIRS if s in seen and s not in self.config.symbols)]
 
     def _baseline(self, symbol: str) -> Decimal:
         """Al-ve-tut giriş fiyatı (maliyet dahil); ilk görülen fiyat kalıcı saklanır."""
@@ -214,7 +219,8 @@ class SanalBot:
         realized = self._realized(ledger)
         unrealized = self._unrealized(self._holdings())
         hold = Decimal(0)
-        for symbol in self.config.symbols:
+        tracked = self._tracked()
+        for symbol in tracked:
             if symbol in self.quotes:
                 entry = self._baseline(symbol)
                 hold += self.config.order_usd * (self._effective(self.quotes[symbol], SIDE_SELL) / entry - 1)
@@ -222,7 +228,7 @@ class SanalBot:
         return {"realized_pnl_usd": float(realized.quantize(cents)), "unrealized_pnl_usd": float(unrealized.quantize(cents)),
                 "total_pnl_usd": float((realized + unrealized).quantize(cents)),
                 "buy_and_hold_pnl_usd": float(hold.quantize(cents)), "trades": len(ledger),
-                "unpriced_symbols": [s for s in self.config.symbols if s not in self.quotes]}
+                "unpriced_symbols": [s for s in tracked if s not in self.quotes]}
 
     # ---------------------------------------------------------------- koruma
     def _held(self) -> list[str]:
